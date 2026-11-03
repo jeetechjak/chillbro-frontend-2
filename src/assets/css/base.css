@@ -1,0 +1,35 @@
+/* Design tokens, resets and shared primitives */
+:root {
+  --wine: #690014;
+  --wine-dark: #360008;
+  --gold: #edbd48;
+  --cream: #f5f1e9;
+  --ink: #171414;
+  --muted: #77716d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+}
+
+a { text-decoration: none; color: inherit; }
+.container-fluid { max-width: 1600px; }
+
+.btn-gold { background: var(--gold); border: 1px solid var(--gold); color: #180d05; font-weight: 700; }
+.btn-outline-light { border-color: #e6d8d3; }
+
+.section { margin: 9px 26px 0; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 15px 6px; }
+.section-heading h3 { font-size: 14px; font-weight: 800; margin: 0; }
+.view-all { color: #790019; font-weight: 700; font-size: 10px; }
+
+@media (max-width: 768px) {
+  .section { margin: 12px 10px 0; }
+  .section-heading { margin: 0 2px 8px; }
+}

@@ -1,0 +1,31 @@
+/* Topbar + main header */
+.topbar { height: 27px; background: #64000e; color: #fff; font-size: 10px; display: flex; align-items: center; }
+.topbar .gold-text { color: #ffd34d; font-weight: 700; letter-spacing: .3px; }
+.topbar a { white-space: nowrap; }
+
+.main-header { background: #fbf9f4; padding: 9px 0 6px; position: relative; z-index: 5; }
+.brand { font-size: 34px; font-weight: 800; letter-spacing: -1.8px; color: #760018; line-height: .95; }
+.brand-tag { font-size: 9px; color: #7b0017; letter-spacing: .3px; font-weight: 700; }
+
+.searchbox { height: 34px; border: 1px solid #ddd7d0; border-radius: 6px; background: #fff; display: flex; align-items: center; padding: 0 10px; color: #777; }
+.searchbox input { border: 0; outline: 0; flex: 1; font-size: 11px; padding: 7px 8px; background: transparent; }
+
+.navlinks { display: flex; justify-content: center; gap: 24px; margin-top: 7px; font-size: 10px; font-weight: 700; }
+
+.header-action { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 10px; font-weight: 600; }
+.header-action i { font-size: 19px; }
+.location-pin { color: #d9a72f; font-size: 18px; }
+.cart-badge { font-size: 8px; }
+.cart-button { background: var(--gold); border: 0; border-radius: 5px; padding: 10px 14px; font-weight: 800; font-size: 12px; white-space: nowrap; }
+
+@media (max-width: 768px) {
+  .topbar { height: auto; padding: 7px 0; }
+  .topbar .container-fluid { justify-content: center !important; }
+  .topbar .top-extra, .topbar .gold-text { display: none; }
+  .main-header .container-fluid > .row { row-gap: 10px; }
+  .brand { font-size: 29px; }
+  .navlinks { gap: 14px; overflow: auto; justify-content: flex-start; padding: 5px 0; }
+  .header-action.hide-mobile { display: none; }
+  .header-action { font-size: 9px; }
+  .cart-button { padding: 8px 10px; }
+}

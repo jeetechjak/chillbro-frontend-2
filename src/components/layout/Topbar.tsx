@@ -1,0 +1,31 @@
+import Icon from "../common/Icon";
+
+export default function Topbar() {
+  return (
+    <div className="topbar">
+      <div className="container-fluid px-4 d-flex align-items-center justify-content-between gap-3">
+        <div className="d-flex gap-4 align-items-center">
+          <span>
+            <Icon name="fa-solid fa-location-dot" className="me-2" />
+            Delivering to Sydney, NSW <Icon name="fa-solid fa-chevron-down" className="ms-1" />
+          </span>
+          <span>
+            <Icon name="fa-solid fa-truck" className="me-2" />
+            30–45 min delivery
+          </span>
+        </div>
+        <span className="gold-text">GOOD DRINKS BRING PEOPLE TOGETHER</span>
+        <div className="d-flex gap-3 top-extra align-items-center">
+          <span>
+            <Icon name="fa-solid fa-circle-exclamation" className="me-1" /> Alcohol will not be sold
+            to anyone under the age of 18. Drink Responsibly.
+          </span>
+          <span>|</span>
+          <a href="#">Help &amp; Support</a>
+          <span>|</span>
+          <a href="#">Track Order</a>
+        </div>
+      </div>
+    </div>
+  );
+}
