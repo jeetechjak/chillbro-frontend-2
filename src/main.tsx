@@ -7,11 +7,13 @@ import "./assets/css/base.css";
 import "./assets/css/header.css";
 import "./assets/css/main.css";
 import "./assets/css/footer.css";
+import "./assets/css/storefront.css";
 
 import App from "./App";
+import { CartProvider } from "./storefront/CartContext";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <CartProvider><App /></CartProvider>
   </StrictMode>,
 );

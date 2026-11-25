@@ -11,7 +11,7 @@ export interface Category {
 }
 
 export interface Product {
-  id: number;
+  id: string | number;
   name: string;
   description: string;
   size: string;
@@ -20,7 +20,26 @@ export interface Product {
   reviews: number;
   image: string;
   imageAlt: string;
+  vendorId?: string | number;
+  vendorName?: string;
+  brand?: string;
+  brandId?: string;
+  category?: string;
+  categories?: Array<{ id: string; name: string; urlKey?: string }>;
+  stock?: number;
+  compareAtPrice?: number | null;
+  specialPrice?: number | null;
+  images?: string[];
+  sku?: string;
 }
+
+export interface Vendor { id: string | number; publicId?: string; name: string; description?: string | null; city?: string | null; state?: string | null; country?: string | null; productCount?: number; }
+
+export interface CartItem { product: Product; quantity: number; }
+
+export interface Customer { publicId: string; fullName: string; email: string; phoneNumber: string | null; }
+
+export interface Order { id: string; orderNumber: string; status: string; paymentStatus: string; totalAmount: number; createdAt: string; items: Array<{ productName: string; quantity: number; unitPrice: number; lineTotal: number; imageUrl?: string | null }>; }
 
 export interface Occasion {
   name: string;

@@ -40,6 +40,12 @@
 .category-info { padding: 7px 10px 8px; }
 .category-info strong { display: block; font-size: 11px; }
 .category-info span { font-size: 9px; }
+.approved-vendors-section { grid-column: 1 / -1; background: #fffdfa; border-radius: 8px; padding: 12px 13px 13px; box-shadow: 0 2px 8px #30180d0c; }
+.approved-vendors-section > .section-heading { margin-bottom: 10px; }
+.approved-vendors-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.approved-vendor-card { min-width: 0; }
+.approved-vendor-image { width: 100%; height: 72px; display: grid; place-items: center; background: linear-gradient(135deg, #f7ead8, #ead1ad); color: #9a001b; font-size: 25px; }
+.approved-vendors-state { color: #857a70; font-size: 10px; margin: 0; }
 
 /* ---------- Sidebar promos ---------- */
 .side-promo { border-radius: 8px; overflow: hidden; color: #fff; min-height: 130px; background-size: cover; background-position: center; position: relative; padding: 10px 13px; margin-bottom: 6px; }
@@ -113,6 +119,7 @@
   .promo-column { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .side-promo { margin: 0; }
   .category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .approved-vendors-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .product-image { height: 120px; }
   .brand-band { gap: 12px; }
@@ -136,6 +143,7 @@
 
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .category-card img { height: 95px; }
+  .approved-vendors-grid { grid-template-columns: 1fr; }
   .promo-column { grid-template-columns: 1fr; }
   .side-promo { height: 115px; }
 

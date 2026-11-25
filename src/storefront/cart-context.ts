@@ -1,0 +1,4 @@
+import { createContext } from 'react';
+import type { CartItem, Product } from '../types';
+export interface CartContextValue { items: CartItem[]; itemCount: number; subtotal: number; add: (product: Product, quantity?: number) => void; update: (id: string | number, quantity: number) => void; remove: (id: string | number) => void; clear: () => void; }
+export const CartContext = createContext<CartContextValue | null>(null);

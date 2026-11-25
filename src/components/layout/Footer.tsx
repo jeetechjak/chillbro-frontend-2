@@ -1,5 +1,6 @@
 import { footerColumns } from "../../data/navigation";
 import Icon from "../common/Icon";
+import logo from "../../assets/logo-50x50.png";
 
 const socials = [
   { label: "Instagram", icon: "fa-brands fa-instagram" },
@@ -14,7 +15,7 @@ export default function Footer() {
     <footer>
       <div className="footer-grid">
         <div className="footer-brand-col">
-          <div className="footer-brand">Chillbro</div>
+          <img className="footer-brand-image" src={logo} alt="Chillbro" />
           <p className="footer-tagline">Australia’s trusted liquor delivery platform.</p>
           <div className="socials">
             {socials.map(({ label, icon }) => (

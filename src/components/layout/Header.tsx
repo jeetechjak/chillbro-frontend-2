@@ -1,5 +1,6 @@
 import { mainNav } from "../../data/navigation";
 import Icon from "../common/Icon";
+import logo from "../../assets/logo-50x50.png";
 
 export default function Header() {
   return (
@@ -8,7 +9,7 @@ export default function Header() {
         <div className="row align-items-center g-3">
           <div className="col-6 col-lg-2">
             <a href="#" aria-label="Chillbro home">
-              <div className="brand">Chillbro</div>
+              <img className="brand-logo-image" src={logo} alt="Chillbro" />
               <div className="brand-tag">GOOD DRINKS. GREAT TIMES.</div>
             </a>
           </div>
