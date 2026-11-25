@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
- import { useEffect, useState } from "react";
-  import { useEffect, useState } from "react";
 import { apiRequest } from "../../config/api";
 import { mapProduct } from "../../utils/product";
 import type { Product } from "../../types";
