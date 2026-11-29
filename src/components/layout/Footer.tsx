@@ -1,6 +1,7 @@
 import { footerColumns } from "../../data/navigation";
 import Icon from "../common/Icon";
 import logo from "../../assets/logo-50x50.png";
+import { Link } from "react-router-dom";
 
 const socials = [
   { label: "Instagram", icon: "fa-brands fa-instagram" },
@@ -16,6 +17,7 @@ export default function Footer() {
       <div className="footer-grid">
         <div className="footer-brand-col">
           <img className="footer-brand-image" src={logo} alt="Chillbro" />
+          <Link className="footer-vendor-link" to="/store/vendor-signup">Become a Vendor</Link>
           <p className="footer-tagline">Australia’s trusted liquor delivery platform.</p>
           <div className="socials">
             {socials.map(({ label, icon }) => (

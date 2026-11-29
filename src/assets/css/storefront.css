@@ -52,6 +52,13 @@
 .success-message { color: #287356; background: #e7f5ee; }
 .centered-page { display: grid; place-items: center; min-height: 540px; }
 .success-card, .auth-card { max-width: 560px; width: 100%; text-align: center; }
+.vendor-signup-card { max-width: 760px; }
+.signup-intro { font-size: 12px; color: #6d625a; }
+.vendor-signup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; text-align: left; }
+.license-check { display: flex !important; align-items: flex-start; gap: 8px !important; text-align: left; font-weight: 600 !important; }
+.license-check input { margin-top: 2px; width: auto; }
+.development-otp { background: #fff7d6; border: 1px solid #e8c85a; border-radius: 5px; color: #6e4b00; padding: 10px; margin: 12px 0; font-size: 12px; }
+.signup-back { display: block; width: 100%; margin-top: 8px; }
 .success-card { background: #fffdfa; padding: 46px 28px; border-radius: 9px; }
 .success-card > i { color: #287356; font-size: 48px; display: block; margin-bottom: 18px; }
 .success-card h1, .auth-card h1 { font-family: Georgia, serif; color: var(--wine); }
