@@ -33,7 +33,7 @@ export interface Product {
   sku?: string;
 }
 
-export interface Vendor { id: string | number; publicId?: string; name: string; description?: string | null; city?: string | null; state?: string | null; country?: string | null; productCount?: number; }
+export interface Vendor { id: string | number; publicId?: string; slug?: string; name: string; description?: string | null; city?: string | null; state?: string | null; country?: string | null; productCount?: number; created_at?: string; }
 
 export interface CartItem { product: Product; quantity: number; }
 

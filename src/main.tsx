@@ -5,7 +5,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./assets/css/base.css";
 import "./assets/css/header.css";
-import "./assets/css/main.css";
+import "./assets/css/home.css";
 import "./assets/css/footer.css";
 import "./assets/css/storefront.css";
 

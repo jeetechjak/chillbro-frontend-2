@@ -1,123 +1,138 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { apiRequest } from '../../config/api';
-import type { Product, Vendor } from '../../types';
-import { mapProduct } from '../../utils/product';
-import ProductCard from '../../components/common/ProductCard';
-import LoadingState from '../components/LoadingState';
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import Icon from "../../components/common/Icon";
+import ProductCard from "../../components/common/ProductCard";
+import { apiRequest } from "../../config/api";
+import type { Product, Vendor } from "../../types";
+import { mapProduct } from "../../utils/product";
+import LoadingState from "../components/LoadingState";
+import { vendorProductsPath } from "../utils/routes";
 
-type ProductListResponse = {
-  data?: Record<string, unknown>[];
-  rows?: Record<string, unknown>[];
-  products?: Record<string, unknown>[];
-};
+interface StoreCategory { id: string; name: string; url_key: string; }
+interface StoreBrand { id: string; name: string; slug: string; }
+interface ProductResponse { data?: Record<string, unknown>[]; rows?: Record<string, unknown>[]; products?: Record<string, unknown>[]; pagination?: { page: number; limit: number; total: number; total_pages: number; }; }
 
-const getProductRows = (response: ProductListResponse): Record<string, unknown>[] => {
-  if (Array.isArray(response.rows)) return response.rows;
-  if (Array.isArray(response.data)) return response.data;
-  if (Array.isArray(response.products)) return response.products;
-  return [];
-};
+const getRows = (response: ProductResponse) => response.rows ?? response.data ?? response.products ?? [];
+const PAGE_SIZE = 12;
 
 export default function VendorProductsPage() {
-  const { vendorId = '' } = useParams();
+  const { vendorId, vendorSlug, categorySlug } = useParams();
+  const vendorIdentifier = vendorSlug || vendorId || "";
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [vendor, setVendor] = useState<Vendor | null>(null);
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [brands, setBrands] = useState<StoreBrand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0, total_pages: 1 });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
+  const [minDraft, setMinDraft] = useState(params.get("min-price") || "");
+  const [maxDraft, setMaxDraft] = useState(params.get("max-price") || "");
+  const [searchDraft, setSearchDraft] = useState(params.get("q") || "");
 
-  const search = params.get('search') || '';
-  const category = params.get('category') || '';
-  const brand = params.get('brand') || '';
-  const minPrice = params.get('minPrice') || '';
-  const maxPrice = params.get('maxPrice') || '';
+  const search = params.get("q") || "";
+  const categoriesSelected = categorySlug ? [categorySlug] : (params.get("categories") || "").split(",").filter(Boolean);
+  const brandsSelected = (params.get("brands") || "").split(",").filter(Boolean);
+  const minPrice = params.get("min-price") || "";
+  const maxPrice = params.get("max-price") || "";
+  const sort = params.get("sort") || "newest";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+
+  useEffect(() => { setMinDraft(minPrice); setMaxDraft(maxPrice); }, [minPrice, maxPrice]);
+  useEffect(() => { setSearchDraft(search); }, [search]);
 
   useEffect(() => {
     let active = true;
-
-    const query = new URLSearchParams({
-      vendorId,
-      limit: '60',
-    });
-    if (search) query.set('search', search);
-    if (category) query.set('category', category);
-    if (brand) query.set('brand', brand);
-    if (minPrice) query.set('minPrice', minPrice);
-    if (maxPrice) query.set('maxPrice', maxPrice);
-
+    setError("");
     Promise.all([
-      apiRequest<{ data: Vendor }>(`/api/storefront/vendors/${encodeURIComponent(vendorId)}`),
-      apiRequest<ProductListResponse>(`/api/storefront/products?${query.toString()}`),
-    ])
-      .then(([vendorResult, productResult]) => {
-        if (!active) return;
-        setVendor(vendorResult.data);
-        setProducts(getProductRows(productResult).map(mapProduct));
-      })
-      .catch((loadError) => {
-        if (active) {
-          setError(loadError instanceof Error ? loadError.message : 'Unable to load vendor products.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      apiRequest<{ data: Vendor }>(`/api/storefront/vendors/${encodeURIComponent(vendorIdentifier)}`),
+      apiRequest<{ data: StoreCategory[] }>("/api/storefront/categories"),
+      apiRequest<{ data: StoreBrand[] }>("/api/storefront/brands"),
+    ]).then(([vendorResult, categoryResult, brandResult]) => {
+      if (!active) return;
+      setVendor(vendorResult.data);
+      setCategories(categoryResult.data);
+      setBrands(brandResult.data);
+    }).catch((requestError: Error) => active && setError(requestError.message));
+    return () => { active = false; };
+  }, [vendorIdentifier]);
 
-    return () => {
-      active = false;
-    };
-  }, [vendorId, search, category, brand, minPrice, maxPrice]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    const query = new URLSearchParams({ vendorId: vendorIdentifier, page: String(page), limit: String(PAGE_SIZE) });
+    if (search) query.set("search", search);
+    if (categoriesSelected.length) query.set("category", categoriesSelected.join(","));
+    if (brandsSelected.length) query.set("brand", brandsSelected.join(","));
+    if (minPrice) query.set("minPrice", minPrice);
+    if (maxPrice) query.set("maxPrice", maxPrice);
+    if (sort !== "newest") query.set("sort", sort);
+    apiRequest<ProductResponse>(`/api/storefront/products?${query.toString()}`).then((result) => {
+      if (!active) return;
+      setProducts(getRows(result).map(mapProduct));
+      setPagination(result.pagination ?? { page, limit: PAGE_SIZE, total: getRows(result).length, total_pages: 1 });
+    }).catch((requestError: Error) => active && setError(requestError.message)).finally(() => active && setLoading(false));
+    return () => { active = false; };
+  }, [vendorIdentifier, search, categoriesSelected.join(","), brandsSelected.join(","), minPrice, maxPrice, sort, page]);
 
-  const categories = useMemo(
-    () => [...new Set(products.flatMap((product) => product.categories?.map((item) => item.name) || []))],
-    [products],
-  );
-  const brands = useMemo(
-    () => [...new Set(products.map((product) => product.brand).filter(Boolean) as string[])],
-    [products],
-  );
-
-  const filter = (key: string, value: string) => {
+  const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    if (value) next.set(key, value); else next.delete(key);
+    next.delete("page");
     setParams(next);
   };
+  const toggleListFilter = (key: "categories" | "brands", value: string) => {
+    const selected = (params.get(key) || "").split(",").filter(Boolean);
+    const nextValues = selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value];
+    const next = new URLSearchParams(params);
+    if (nextValues.length) next.set(key, nextValues.join(",")); else next.delete(key);
+    next.delete("page");
+    setParams(next);
+  };
+  const clearListFilter = (key: "categories" | "brands") => updateFilter(key, "");
+  const selectCategory = (nextCategorySlug: string) => {
+    if (!categorySlug) return toggleListFilter("categories", nextCategorySlug);
+    if (nextCategorySlug === categorySlug) return;
+    const next = new URLSearchParams(params);
+    next.delete("categories");
+    next.delete("page");
+    const vendorPath = vendorProductsPath(vendor ?? { name: vendorIdentifier, slug: vendorSlug }, nextCategorySlug);
+    navigate(`${vendorPath}${next.size ? `?${next.toString()}` : ""}`);
+  };
+  const clearFilters = () => { const next = new URLSearchParams(); if (sort !== "newest") next.set("sort", sort); setParams(next); };
+  const applyPrice = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const next = new URLSearchParams(params);
+    if (minDraft) next.set("min-price", minDraft); else next.delete("min-price");
+    if (maxDraft) next.set("max-price", maxDraft); else next.delete("max-price");
+    next.delete("page");
+    setParams(next);
+  };
+  const changePage = (nextPage: number) => { const next = new URLSearchParams(params); next.set("page", String(nextPage)); setParams(next); };
+  const activeFilterCount = (categorySlug ? 0 : categoriesSelected.length) + brandsSelected.length + [search, minPrice, maxPrice].filter(Boolean).length;
 
-  return (
-    <main className="store-page">
-      <Link className="back-link" to="/store/vendors">
-        <i className="fa-solid fa-arrow-left" /> All vendors
-      </Link>
+  return <main className="vendor-catalog store-page">
+    <Link className="back-link" to={categorySlug ? `/categories/${encodeURIComponent(categorySlug)}/vendors` : "/store/vendors"}><Icon name="fa-solid fa-arrow-left" /> {categorySlug ? "Category vendors" : "All vendors"}</Link>
+    <header className="store-heading"><div><span className="eyebrow">Vendor store</span><h1>{vendor?.name || "Vendor products"}</h1><p>{vendor?.description || "Browse products from this vendor."}</p></div></header>
+    <div className="vendor-catalog__layout">
+      <aside className="vendor-catalog__filters" aria-label="Product filters">
+        <div className="vendor-catalog__filter-head"><h2>Filters</h2>{activeFilterCount > 0 && <button type="button" onClick={clearFilters}>Clear all</button>}</div>
+        <form className="vendor-catalog__search" onSubmit={(event) => { event.preventDefault(); updateFilter("q", searchDraft); }}><input value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Search this store" aria-label="Search this store" /><button type="submit" aria-label="Search this store"><Icon name="fa-solid fa-magnifying-glass" /></button></form>
+        <FilterGroup title="Categories"><div className="vendor-catalog__scroll-list">{categories.map((item) => <label key={item.id}><input type="checkbox" checked={categoriesSelected.includes(item.url_key)} onChange={() => selectCategory(item.url_key)} />{item.name}</label>)}</div>{!categorySlug && categoriesSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("categories")}>Clear categories</button>}</FilterGroup>
+        <FilterGroup title="Brands"><div className="vendor-catalog__scroll-list">{brands.map((item) => <label key={item.id}><input type="checkbox" checked={brandsSelected.includes(item.slug)} onChange={() => toggleListFilter("brands", item.slug)} />{item.name}</label>)}</div>{brandsSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("brands")}>Clear brands</button>}</FilterGroup>
+        <FilterGroup title="Price range"><form className="vendor-catalog__price-range" onSubmit={applyPrice}><input type="number" min="0" inputMode="decimal" value={minDraft} onChange={(event) => setMinDraft(event.target.value)} placeholder="Min $" aria-label="Minimum price" /><span>–</span><input type="number" min="0" inputMode="decimal" value={maxDraft} onChange={(event) => setMaxDraft(event.target.value)} placeholder="Max $" aria-label="Maximum price" /><button type="submit">Apply</button></form></FilterGroup>
+      </aside>
+      <section className="vendor-catalog__products" aria-live="polite"><div className="vendor-catalog__result-bar"><div><strong>{pagination.total} {pagination.total === 1 ? "product" : "products"}</strong><span>{activeFilterCount ? "Filtered results" : "All available products"}</span></div><label className="vendor-catalog__sort">Sort by<select value={sort} onChange={(event) => updateFilter("sort", event.target.value === "newest" ? "" : event.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label></div>{loading ? <LoadingState /> : error ? <div className="store-state error">{error}</div> : products.length ? <><div className="store-products">{products.map((product) => <ProductCard key={String(product.id)} product={product} />)}</div><Pagination page={pagination.page} totalPages={pagination.total_pages} onPageChange={changePage} /></> : <div className="store-state">No products match these filters.</div>}</section>
+    </div>
+  </main>;
+}
 
-      <div className="store-heading">
-        <div>
-          <span className="eyebrow">Vendor store</span>
-          <h1>{vendor?.name || 'Vendor products'}</h1>
-          <p>{vendor?.description || 'Browse products from this vendor.'}</p>
-        </div>
-      </div>
-
-      <div className="catalog-toolbar">
-        <input value={search} onChange={(event) => filter('search', event.target.value)} placeholder="Search this store" aria-label="Search this store" />
-        <select value={category} onChange={(event) => filter('category', event.target.value)}>
-          <option value="">All categories</option>
-          {categories.map((item) => <option key={item}>{item}</option>)}
-        </select>
-        <select value={brand} onChange={(event) => filter('brand', event.target.value)}>
-          <option value="">All brands</option>
-          {brands.map((item) => <option key={item}>{item}</option>)}
-        </select>
-        <input value={minPrice} onChange={(event) => filter('minPrice', event.target.value)} type="number" min="0" placeholder="Min $" aria-label="Minimum $" />
-        <input value={maxPrice} onChange={(event) => filter('maxPrice', event.target.value)} type="number" min="0" placeholder="Max $" aria-label="Maximum $" />
-      </div>
-
-      {loading ? <LoadingState /> : error ? <div className="store-state error">{error}</div> : (
-        <div className="store-products">
-          {products.length ? products.map((product) => <ProductCard key={String(product.id)} product={product} />) : <div className="store-state">No products match these filters.</div>}
-        </div>
-      )}
-    </main>
-  );
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) { return <section className="vendor-catalog__filter-group"><h3>{title}</h3>{children}</section>; }
+function Pagination({ page, totalPages, onPageChange }: { page: number; totalPages: number; onPageChange: (page: number) => void }) {
+  if (totalPages <= 1) return null;
+  const candidates = [1, page - 1, page, page + 1, totalPages].filter((item) => item >= 1 && item <= totalPages);
+  const pages = [...new Set(candidates)].sort((left, right) => left - right);
+  return <nav className="vendor-catalog__pagination" aria-label="Product pagination"><button type="button" disabled={page === 1} onClick={() => onPageChange(page - 1)}>Previous</button>{pages.map((item, index) => <span key={item}>{index > 0 && item - pages[index - 1] > 1 && <i aria-hidden="true">…</i>}<button type="button" className={item === page ? "is-active" : ""} aria-current={item === page ? "page" : undefined} onClick={() => onPageChange(item)}>{item}</button></span>)}<button type="button" disabled={page === totalPages} onClick={() => onPageChange(page + 1)}>Next</button></nav>;
 }
