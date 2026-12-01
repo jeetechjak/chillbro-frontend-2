@@ -70,6 +70,9 @@
 .license-check { display: flex !important; align-items: flex-start; gap: 8px !important; text-align: left; font-weight: 600 !important; }
 .license-check input { margin-top: 2px; width: auto; }
 .development-otp { background: #fff7d6; border: 1px solid #e8c85a; border-radius: 5px; color: #6e4b00; padding: 10px; margin: 12px 0; font-size: 12px; }
+.vendor-otp-section { margin-top: 18px; padding-top: 18px; border-top: 1px solid #e6ddd5; text-align: left; }
+.vendor-otp-section h2 { margin: 0 0 5px; color: var(--wine); font: 700 19px Georgia, serif; }
+.vendor-otp-section p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
 .signup-back { display: block; width: 100%; margin-top: 8px; }
 .success-card { background: #fffdfa; padding: 46px 28px; border-radius: 9px; }
 .success-card > i { color: #287356; font-size: 48px; display: block; margin-bottom: 18px; }
