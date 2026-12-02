@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import Topbar from "../../components/layout/Topbar";
 import Footer from "../../components/layout/Footer";
@@ -10,49 +10,53 @@ export default function StorefrontLayout() {
   const { itemCount, subtotal, authenticated, logout } = useCart();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const handleLogout = async () => {
-    await logout().catch(() => undefined);
-    navigate("/", { replace: true });
-  };
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  const handleLogout = async () => { await logout().catch(() => undefined); closeMenu(); navigate("/", { replace: true }); };
+  const submitSearch = (event: React.FormEvent) => { event.preventDefault(); closeMenu(); navigate(`/store/vendors?search=${encodeURIComponent(search.trim())}`); };
+  const customerRoute = (path: string) => authenticated ? path : "/store/login";
+  const customerRouteState = (path: string) => authenticated ? undefined : { from: path };
+  const navLinks = <>
+    <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
+    <NavLink to="/store/categories" onClick={closeMenu}>Shop</NavLink>
+    <NavLink to="/store/brands" onClick={closeMenu}>Brands</NavLink>
+    <NavLink to="/store/vendors" onClick={closeMenu}>Vendors</NavLink>
+    <NavLink to={customerRoute("/store/orders")} state={customerRouteState("/store/orders")} onClick={closeMenu}>My Orders</NavLink>
+    <NavLink to={customerRoute("/store/account")} state={customerRouteState("/store/account")} onClick={closeMenu}>My Account</NavLink>
+  </>;
 
-  return (
-    <>
-      <Topbar />
-      <header className="main-header">
-        <div className="container-fluid px-4">
-          <div className="row align-items-center g-3">
-            <div className="col-6 col-lg-2">
-              <Link to="/" aria-label="Chillbro home">
-                <img className="brand-logo-image" src={logo} alt="Chillbro" />
-                <div className="brand-tag">GOOD DRINKS. GREAT TIMES.</div>
-              </Link>
-            </div>
-            <div className="col-12 col-lg-5 order-3 order-lg-2">
-              <form className="searchbox w-100" onSubmit={(event) => { event.preventDefault(); navigate(`/store/vendors?search=${encodeURIComponent(search)}`); }}>
-                <Icon name="fa-solid fa-magnifying-glass" />
-                <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search for products, brands or occasions..." aria-label="Search products" />
-                <button type="submit" aria-label="Search"><Icon name="fa-solid fa-magnifying-glass" /></button>
-              </form>
-              <nav className="navlinks" aria-label="Main">
-                <Link to="/store/vendors">Shop</Link>
-                <Link to="/store/vendors?filter=brands">Brands</Link>
-                <Link to="/store/vendors">Vendors</Link>
-                <Link to="/store/orders">My Orders</Link>
-                <Link to="/store/account">Profile</Link>
-              </nav>
-            </div>
-            <div className="col-6 col-lg-5 order-2 order-lg-3 d-flex justify-content-end align-items-center gap-3">
-              <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
-              <Link className="header-action hide-mobile" to="/store/account"><Icon name="fa-regular fa-user" /><span>{authenticated ? "Account" : "Sign in"}</span></Link>
-              {authenticated && <button className="header-action hide-mobile header-logout" type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /><span>Logout</span></button>}
-              <Link className="header-action" to="/store/cart"><i className="fa-solid fa-cart-shopping position-relative" aria-hidden="true"><span className="cart-badge position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{itemCount}</span></i></Link>
-              <Link className="cart-button" to="/store/cart"><Icon name="fa-solid fa-cart-shopping" className="me-2" />${subtotal.toFixed(2)}</Link>
-            </div>
+  return <>
+    <Topbar />
+    <header className="main-header">
+      <div className="header-shell">
+        <div className="header-primary">
+          <Link className="header-brand" to="/" aria-label="Chillbro home" onClick={closeMenu}>
+            <img className="brand-logo-image" src={logo} alt="Chillbro" />
+            <span className="brand-tag">GOOD DRINKS. GREAT TIMES.</span>
+          </Link>
+          <form className="searchbox" role="search" onSubmit={submitSearch}>
+            <Icon name="fa-solid fa-magnifying-glass" className="searchbox__icon" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search drinks, brands and occasions" aria-label="Search products" />
+            <button type="submit" aria-label="Search"><span>Search</span><Icon name="fa-solid fa-arrow-right" /></button>
+          </form>
+          <div className="header-actions">
+            <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
+            {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>My Account</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}
+            {authenticated && <button className="header-action header-logout" type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /><span>Logout</span></button>}
+            <Link className="header-cart-icon" to="/store/cart" aria-label={`Cart, ${itemCount} items`}><i className="fa-solid fa-cart-shopping" aria-hidden="true" /><span className="cart-badge">{itemCount}</span></Link>
+            <Link className="cart-button" to="/store/cart"><Icon name="fa-solid fa-cart-shopping" /><span>${subtotal.toFixed(2)}</span></Link>
+            <button className="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded={menuOpen} aria-controls="storefront-navigation" onClick={() => setMenuOpen((open) => !open)}><Icon name={menuOpen ? "fa-solid fa-xmark" : "fa-solid fa-bars"} /></button>
           </div>
         </div>
-      </header>
-      <Outlet />
-      <Footer />
-    </>
-  );
+        <nav className="navlinks" aria-label="Main navigation">{navLinks}</nav>
+        <nav id="storefront-navigation" className={`mobile-nav ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation">
+          {navLinks}
+          <Link to="/store/vendor-signup" onClick={closeMenu}>Become a Vendor</Link>
+          {authenticated && <button type="button" onClick={() => void handleLogout()}>Logout</button>}
+        </nav>
+      </div>
+    </header>
+    <Outlet />
+    <Footer />
+  </>;
 }

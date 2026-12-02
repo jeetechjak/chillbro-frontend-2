@@ -5,11 +5,11 @@ export default function Topbar() {
     <div className="topbar">
       <div className="container-fluid px-4 d-flex align-items-center justify-content-between gap-3">
         <div className="d-flex gap-4 align-items-center">
-          <span>
+          <span className="topbar-location">
             <Icon name="fa-solid fa-location-dot" className="me-2" />
             Delivering to Sydney, NSW <Icon name="fa-solid fa-chevron-down" className="ms-1" />
           </span>
-          <span>
+          <span className="topbar-delivery">
             <Icon name="fa-solid fa-truck" className="me-2" />
             30–45 min delivery
           </span>
