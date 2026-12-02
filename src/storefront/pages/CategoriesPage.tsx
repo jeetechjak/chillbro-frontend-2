@@ -5,6 +5,7 @@ import { apiRequest } from "../../config/api";
 import { FALLBACK_PRODUCT_IMAGE, unsplash } from "../../utils/images";
 import LoadingState from "../components/LoadingState";
 import DirectoryControls, { type DirectorySort, type DirectoryView } from "../components/DirectoryControls";
+import DirectoryBanner from "../components/DirectoryBanner";
 import { categoryVendorsPath } from "../utils/routes";
 
 interface StoreCategory {
@@ -38,6 +39,7 @@ export default function CategoriesPage() {
   }, []);
 
   return <main className="category-directory">
+    <DirectoryBanner title="Shop by Category" subtitle="Discover premium drinks for every occasion" icon="fa-solid fa-wine-bottle" />
     <nav className="category-directory__crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><Icon name="fa-solid fa-chevron-right" /><span>Categories</span></nav>
     <header className="category-directory__heading"><h1>All Categories</h1><p>Explore our wide range of drinks, from premium whisky to refreshing beers.</p></header>
     <DirectoryControls sort={sort} view={view} onSortChange={setSort} onViewChange={setView} />

@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import Icon from "../../components/common/Icon";
 import ProductCard from "../../components/common/ProductCard";
 import { apiRequest } from "../../config/api";
 import type { Product, Vendor } from "../../types";
 import { mapProduct } from "../../utils/product";
+import DirectoryBanner from "../components/DirectoryBanner";
 import LoadingState from "../components/LoadingState";
-import { vendorProductsPath } from "../utils/routes";
 
 interface StoreCategory { id: string; name: string; url_key: string; }
 interface StoreBrand { id: string; name: string; slug: string; }
@@ -16,9 +16,8 @@ const getRows = (response: ProductResponse) => response.rows ?? response.data ??
 const PAGE_SIZE = 12;
 
 export default function VendorProductsPage() {
-  const { vendorId, vendorSlug, categorySlug } = useParams();
+  const { vendorId, vendorSlug } = useParams();
   const vendorIdentifier = vendorSlug || vendorId || "";
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [categories, setCategories] = useState<StoreCategory[]>([]);
@@ -32,7 +31,7 @@ export default function VendorProductsPage() {
   const [searchDraft, setSearchDraft] = useState(params.get("q") || "");
 
   const search = params.get("q") || "";
-  const categoriesSelected = categorySlug ? [categorySlug] : (params.get("categories") || "").split(",").filter(Boolean);
+  const categoriesSelected = (params.get("categories") || "").split(",").filter(Boolean);
   const brandsSelected = (params.get("brands") || "").split(",").filter(Boolean);
   const minPrice = params.get("min-price") || "";
   const maxPrice = params.get("max-price") || "";
@@ -92,15 +91,7 @@ export default function VendorProductsPage() {
     setParams(next);
   };
   const clearListFilter = (key: "categories" | "brands") => updateFilter(key, "");
-  const selectCategory = (nextCategorySlug: string) => {
-    if (!categorySlug) return toggleListFilter("categories", nextCategorySlug);
-    if (nextCategorySlug === categorySlug) return;
-    const next = new URLSearchParams(params);
-    next.delete("categories");
-    next.delete("page");
-    const vendorPath = vendorProductsPath(vendor ?? { name: vendorIdentifier, slug: vendorSlug }, nextCategorySlug);
-    navigate(`${vendorPath}${next.size ? `?${next.toString()}` : ""}`);
-  };
+  const selectCategory = (nextCategorySlug: string) => toggleListFilter("categories", nextCategorySlug);
   const clearFilters = () => { const next = new URLSearchParams(); if (sort !== "newest") next.set("sort", sort); setParams(next); };
   const applyPrice = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -111,16 +102,27 @@ export default function VendorProductsPage() {
     setParams(next);
   };
   const changePage = (nextPage: number) => { const next = new URLSearchParams(params); next.set("page", String(nextPage)); setParams(next); };
-  const activeFilterCount = (categorySlug ? 0 : categoriesSelected.length) + brandsSelected.length + [search, minPrice, maxPrice].filter(Boolean).length;
+  const activeFilterCount = categoriesSelected.length + brandsSelected.length + [search, minPrice, maxPrice].filter(Boolean).length;
+  const formatSlug = (value: string) => value.split("-").filter(Boolean).map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(" ");
+  const selectedCategoryLabel = categoriesSelected.map((slug) => categories.find((category) => category.url_key === slug)?.name || formatSlug(slug)).join(", ");
+  const selectedBrandLabel = brandsSelected.map((slug) => brands.find((brand) => brand.slug === slug)?.name || formatSlug(slug)).join(", ");
+  const bannerSubtitle = selectedCategoryLabel
+    ? `Browsing ${selectedCategoryLabel}`
+    : selectedBrandLabel
+      ? `Browsing ${selectedBrandLabel}`
+      : search
+        ? `Results for “${search}”`
+        : vendor?.description || "Browse products from this vendor.";
 
   return <main className="vendor-catalog store-page">
-    <Link className="back-link" to={categorySlug ? `/categories/${encodeURIComponent(categorySlug)}/vendors` : "/store/vendors"}><Icon name="fa-solid fa-arrow-left" /> {categorySlug ? "Category vendors" : "All vendors"}</Link>
+    <DirectoryBanner title={vendor?.name || "Vendor store"} subtitle={bannerSubtitle} icon="fa-solid fa-store" />
+    <Link className="back-link" to={categoriesSelected.length === 1 ? `/categories/${encodeURIComponent(categoriesSelected[0])}/vendors` : "/store/vendors"}><Icon name="fa-solid fa-arrow-left" /> {categoriesSelected.length === 1 ? "Category vendors" : "All vendors"}</Link>
     <header className="store-heading"><div><span className="eyebrow">Vendor store</span><h1>{vendor?.name || "Vendor products"}</h1><p>{vendor?.description || "Browse products from this vendor."}</p></div></header>
     <div className="vendor-catalog__layout">
       <aside className="vendor-catalog__filters" aria-label="Product filters">
         <div className="vendor-catalog__filter-head"><h2>Filters</h2>{activeFilterCount > 0 && <button type="button" onClick={clearFilters}>Clear all</button>}</div>
         <form className="vendor-catalog__search" onSubmit={(event) => { event.preventDefault(); updateFilter("q", searchDraft); }}><input value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Search this store" aria-label="Search this store" /><button type="submit" aria-label="Search this store"><Icon name="fa-solid fa-magnifying-glass" /></button></form>
-        <FilterGroup title="Categories"><div className="vendor-catalog__scroll-list">{categories.map((item) => <label key={item.id}><input type="checkbox" checked={categoriesSelected.includes(item.url_key)} onChange={() => selectCategory(item.url_key)} />{item.name}</label>)}</div>{!categorySlug && categoriesSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("categories")}>Clear categories</button>}</FilterGroup>
+        <FilterGroup title="Categories"><div className="vendor-catalog__scroll-list">{categories.map((item) => <label key={item.id}><input type="checkbox" checked={categoriesSelected.includes(item.url_key)} onChange={() => selectCategory(item.url_key)} />{item.name}</label>)}</div>{categoriesSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("categories")}>Clear categories</button>}</FilterGroup>
         <FilterGroup title="Brands"><div className="vendor-catalog__scroll-list">{brands.map((item) => <label key={item.id}><input type="checkbox" checked={brandsSelected.includes(item.slug)} onChange={() => toggleListFilter("brands", item.slug)} />{item.name}</label>)}</div>{brandsSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("brands")}>Clear brands</button>}</FilterGroup>
         <FilterGroup title="Price range"><form className="vendor-catalog__price-range" onSubmit={applyPrice}><input type="number" min="0" inputMode="decimal" value={minDraft} onChange={(event) => setMinDraft(event.target.value)} placeholder="Min $" aria-label="Minimum price" /><span>–</span><input type="number" min="0" inputMode="decimal" value={maxDraft} onChange={(event) => setMaxDraft(event.target.value)} placeholder="Max $" aria-label="Maximum price" /><button type="submit">Apply</button></form></FilterGroup>
       </aside>

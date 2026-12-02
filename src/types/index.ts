@@ -29,8 +29,16 @@ export interface Product {
   stock?: number;
   compareAtPrice?: number | null;
   specialPrice?: number | null;
+  basePrice?: number;
+  offerStarts?: string | null;
+  offerEnds?: string | null;
+  fullDescription?: string;
+  origin?: string;
+  tastingNotes?: string[];
+  tone?: string;
   images?: string[];
   sku?: string;
+  relatedProducts?: Product[];
 }
 
 export interface Vendor { id: string | number; publicId?: string; slug?: string; name: string; description?: string | null; city?: string | null; state?: string | null; country?: string | null; productCount?: number; created_at?: string; }

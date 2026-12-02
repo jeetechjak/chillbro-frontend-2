@@ -4,6 +4,7 @@ import Icon from "../../components/common/Icon";
 import { apiRequest } from "../../config/api";
 import LoadingState from "../components/LoadingState";
 import DirectoryControls, { type DirectorySort, type DirectoryView } from "../components/DirectoryControls";
+import DirectoryBanner from "../components/DirectoryBanner";
 
 interface StoreBrand { id: string; name: string; slug: string; logo_url?: string | null; created_at?: string; }
 
@@ -26,6 +27,7 @@ export default function BrandsPage() {
   }, []);
 
   return <main className="brand-directory">
+    <DirectoryBanner title="Shop by Brand" subtitle="Find the labels you know and love" icon="fa-solid fa-tags" />
     <nav className="category-directory__crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><Icon name="fa-solid fa-chevron-right" /><span>Brands</span></nav>
     <header className="category-directory__heading"><h1>All Brands</h1><p>Discover the brands behind your favourite drinks.</p></header>
     <DirectoryControls sort={sort} view={view} onSortChange={setSort} onViewChange={setView} />

@@ -6,5 +6,5 @@ export const categoryVendorsPath = (categorySlug: string) => `/categories/${enco
 
 export const vendorProductsPath = (vendor: Pick<Vendor, 'name' | 'slug'>, categorySlug?: string) => {
   const vendorSlug = vendor.slug || slugify(vendor.name);
-  return `/vendors/${encodeURIComponent(vendorSlug)}${categorySlug ? `/${encodeURIComponent(categorySlug)}` : ''}`;
+  return `/vendors/${encodeURIComponent(vendorSlug)}${categorySlug ? `?categories=${encodeURIComponent(categorySlug)}` : ''}`;
 };
