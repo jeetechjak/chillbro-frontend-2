@@ -2102,3 +2102,14 @@
     repeating-linear-gradient(135deg, transparent 0 18px, #ffffff08 18px 19px),
     linear-gradient(125deg, #252f2a, #4b5d49);
 }
+
+.location-notice { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 20px; background: #fff9ed; border-bottom: 1px solid #e8d8be; color: #3c2924; box-shadow: 0 2px 8px #32101612; }
+.location-notice__text { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.location-notice__text strong { color: #790018; white-space: nowrap; }
+.location-notice button:not(.location-notice__close), .location-notice a { border: 0; border-radius: 6px; padding: 7px 12px; background: #790018; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.location-notice a { color: #790018; background: transparent; text-decoration: underline; }
+.location-notice button:disabled { opacity: .6; }
+.location-notice__close { border: 0; background: transparent; color: #574941; font-size: 22px; line-height: 1; }
+.vendor-distance-status { margin: 0 0 12px; color: #65574e; font-size: 14px; }
+.vendor-directory__copy small.vendor-distance { color: #790018; font-weight: 700; }
+@media (max-width: 700px) { .location-notice { flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 9px 38px 9px 12px; } .location-notice__text { flex-basis: 100%; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; } .location-notice__close { position: absolute; right: 12px; top: 10px; } }

@@ -78,9 +78,9 @@ export default function VendorSignupPage() {
     try {
       const result = await apiRequest<OtpResponse>('/api/vendors/send-otp', { method: 'POST', body: JSON.stringify(form) });
       setOtp('');
-      setDevelopmentOtp(result.testMode && result.data.otp ? result.data.otp : '');
+      setDevelopmentOtp(result.data.otp || '');
       startResendCooldown(result.data.resend_after_seconds ?? DEFAULT_RESEND_COOLDOWN_SECONDS);
-      setMessage(step === 'otp' ? 'A new verification code has been sent. The previous code is no longer valid.' : 'Your verification code has been generated. Enter it below to complete registration.');
+      setMessage(step === 'otp' ? 'A new verification code has been generated. The previous code is no longer valid.' : 'Your verification code has been generated. Enter it below to complete registration.');
       setStep('otp');
     } catch (requestError) {
       const requestMessage = requestError instanceof Error ? requestError.message : 'Unable to send a verification code.';
@@ -140,7 +140,7 @@ export default function VendorSignupPage() {
       <label>Confirm password<input required disabled={detailsLocked} type="password" minLength={8} value={form.confirm_password} onChange={(e) => update('confirm_password', e.target.value)} autoComplete="new-password" /></label>
     </div><label className="license-check"><input required disabled={detailsLocked} type="checkbox" checked={form.license_confirmed} onChange={(e) => update('license_confirmed', e.target.checked)} /><span>I confirm that I have the proper liquor licence/certificates.</span></label>
     {step === 'otp' && <section className="vendor-otp-section" aria-labelledby="vendor-otp-heading">
-      <h2 id="vendor-otp-heading">Verify your email</h2><p>Enter the six-digit code sent to <strong>{form.email}</strong>.</p>{developmentOtp && <div className="development-otp">Development OTP: <strong>{developmentOtp}</strong></div>}<label>Verification code<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
+      <h2 id="vendor-otp-heading">Enter your verification code</h2><p>Enter the six-digit code shown below for <strong>{form.email}</strong>.</p>{developmentOtp && <div className="development-otp">Verification code: <strong>{developmentOtp}</strong></div>}<label>Verification code<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
     </section>}
     {message && <div className="success-message">{message}</div>}{error && <div className="form-error">{error}</div>}
     <button className="btn btn-wine" disabled={loading}>{loading ? 'Please wait...' : step === 'details' ? 'Send Verification Code' : 'Complete Signup'}</button>

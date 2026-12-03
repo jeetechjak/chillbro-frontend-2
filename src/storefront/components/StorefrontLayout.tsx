@@ -6,11 +6,27 @@ import Icon from "../../components/common/Icon";
 import logo from "../../assets/logo-50x50.png";
 import { useCart } from "../useCart";
 
+export type StoreLocation = { latitude: number; longitude: number };
+
 export default function StorefrontLayout() {
   const { itemCount, subtotal, authenticated, logout } = useCart();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [location, setLocation] = useState<StoreLocation | null>(null);
+  const [locationMessage, setLocationMessage] = useState("");
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationNoticeVisible, setLocationNoticeVisible] = useState(true);
+  const requestLocation = () => {
+    if (!navigator.geolocation) { setLocationMessage("Location is unavailable on this device."); return; }
+    setLocationLoading(true);
+    setLocationMessage("");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => { setLocation({ latitude: coords.latitude, longitude: coords.longitude }); setLocationLoading(false); setLocationMessage("Location enabled. Find nearby shops on the vendors page."); },
+      () => { setLocationLoading(false); setLocationMessage("Location unavailable. You can still browse all shops."); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  };
   const closeMenu = () => setMenuOpen(false);
   const handleLogout = async () => { await logout().catch(() => undefined); closeMenu(); navigate("/", { replace: true }); };
   const submitSearch = (event: React.FormEvent) => { event.preventDefault(); closeMenu(); navigate(`/store/vendors?search=${encodeURIComponent(search.trim())}`); };
@@ -56,7 +72,8 @@ export default function StorefrontLayout() {
         </nav>
       </div>
     </header>
-    <Outlet />
+    {locationNoticeVisible && <aside className="location-notice" aria-label="Find nearby shops"><div className="location-notice__text"><strong>Find nearby shops</strong><span role="status">{locationMessage || "Share your location to see shops near you."}</span></div>{!location && <button type="button" onClick={requestLocation} disabled={locationLoading}>{locationLoading ? "Finding location…" : "Use my location"}</button>}<Link to="/store/vendors">View shops</Link><button type="button" className="location-notice__close" aria-label="Dismiss location notice" onClick={() => setLocationNoticeVisible(false)}>×</button></aside>}
+    <Outlet context={{ location }} />
     <Footer />
   </>;
 }
