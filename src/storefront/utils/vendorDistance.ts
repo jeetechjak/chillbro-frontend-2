@@ -1,0 +1,50 @@
+import type { Vendor } from '../../types';
+import type { StoreLocation } from '../components/StorefrontLayout';
+
+export function distanceKm(from: StoreLocation, to: StoreLocation): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const dLat = radians(to.latitude - from.latitude);
+  const dLon = radians(to.longitude - from.longitude);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(from.latitude)) * Math.cos(radians(to.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+}
+
+export async function locateVendors(vendors: Vendor[], location: StoreLocation, token: string, signal: AbortSignal): Promise<Record<string, number>> {
+  const groups = new Map<string, Vendor[]>();
+  const distances: Record<string, number> = {};
+  for (const vendor of vendors) {
+    const latitude = vendor.latitude == null || vendor.latitude === '' ? NaN : Number(vendor.latitude);
+    const longitude = vendor.longitude == null || vendor.longitude === '' ? NaN : Number(vendor.longitude);
+    if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
+      distances[String(vendor.id)] = distanceKm(location, { latitude, longitude });
+      continue;
+    }
+    if (!token) continue;
+    // A street address and locality are needed to avoid misleading distances.
+    if (!vendor.address_line_1?.trim() || !(vendor.address_line_2?.trim() || vendor.city?.trim())) continue;
+    const address = [vendor.address_line_1, vendor.address_line_2, vendor.city, vendor.state, vendor.postcode, 'Australia'].filter(Boolean).join(', ');
+    groups.set(address, [...(groups.get(address) || []), vendor]);
+  }
+  const queue = [...groups.entries()];
+  let failed = false;
+  const worker = async () => {
+    while (queue.length && !signal.aborted) {
+      const entry = queue.shift();
+      if (!entry) break;
+      const [address, matches] = entry;
+      const params = new URLSearchParams({ q: address, country: 'au', types: 'address', limit: '1', autocomplete: 'false', access_token: token });
+      try {
+        const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`, { signal });
+        if (!response.ok) { failed = true; continue; }
+        const data = await response.json();
+        const coordinates = data.features?.[0]?.geometry?.coordinates;
+        if (!Array.isArray(coordinates) || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) continue;
+        const distance = distanceKm(location, { longitude: coordinates[0], latitude: coordinates[1] });
+        matches.forEach(vendor => { distances[String(vendor.id)] = distance; });
+      } catch { if (!signal.aborted) failed = true; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+  if (failed && !Object.keys(distances).length && !signal.aborted) throw new Error('Unable to calculate distances right now.');
+  return distances;
+}
