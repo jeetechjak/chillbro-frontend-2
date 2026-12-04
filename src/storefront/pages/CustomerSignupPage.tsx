@@ -47,6 +47,6 @@ export default function CustomerSignupPage() {
       <label>Confirm password<input required type="password" value={form.confirm_password} onChange={(event) => set('confirm_password', event.target.value)} /></label>
     </div>
     <label className="signup-checkbox"><input type="checkbox" checked={form.age_confirmed} onChange={(event) => set('age_confirmed', event.target.checked)} /> I am at least 18 years old and agree to responsible service of alcohol requirements.</label>
-    {error && <div className="form-error">{error}</div>}<button className="btn btn-wine" disabled={loading}>{loading ? 'Creating account…' : 'Create Account'}</button><p>Already have an account? <Link to="/store/login">Sign in</Link></p>
+    {error && <div className="form-error">{error}</div>}<button className="btn btn-wine" disabled={loading}>{loading ? 'Creating account…' : 'Create Account'}</button><p className="already-exist-link">Already have an account? <Link to="/store/login">Sign in</Link></p>
   </form></main>;
 }

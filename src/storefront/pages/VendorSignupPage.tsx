@@ -145,6 +145,6 @@ export default function VendorSignupPage() {
     {message && <div className="success-message">{message}</div>}{error && <div className="form-error">{error}</div>}
     <button className="btn btn-wine" disabled={loading}>{loading ? 'Please wait...' : step === 'details' ? 'Send Verification Code' : 'Complete Signup'}</button>
     {step === 'otp' && <><button type="button" className="btn btn-light signup-back" onClick={editDetails}>Edit details</button><button type="button" className="btn btn-light signup-back" disabled={loading || secondsUntilResend > 0} onClick={() => void requestOtp()}>{secondsUntilResend > 0 ? `Resend code in ${countdownLabel(secondsUntilResend)}` : 'Resend verification code'}</button></>}
-    <p>Already a vendor? <Link to="/store/login">Sign in</Link></p>
+    <p className="already-exist-link">Already a vendor? <Link to="/store/login">Sign in</Link></p>
   </form></main>;
 }
