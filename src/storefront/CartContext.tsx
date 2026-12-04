@@ -5,7 +5,9 @@ import { mapProduct } from '../utils/product';
 import { FALLBACK_PRODUCT_IMAGE } from '../utils/images';
 import { CartContext } from './cart-context';
 
-const storageKey = 'chillbro-guest-cart-v1';
+// v2 invalidates guest carts saved before commission changed from a fixed
+// amount to a percentage, preventing stale customer prices from being shown.
+const storageKey = 'chillbro-guest-cart-v2';
 type CartResponse = { data: Record<string, unknown>[] };
 const isProduct = (value: unknown): value is Product => Boolean(value && typeof value === 'object' && (value as Product).id !== undefined && typeof (value as Product).name === 'string');
 const readCart = (): CartItem[] => { try { const value: unknown = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(value) ? value.reduce<CartItem[]>((all, item) => { const candidate = item as Partial<CartItem>; const quantity = Number(candidate.quantity); if (isProduct(candidate.product) && Number.isInteger(quantity) && quantity > 0) all.push({ product: { ...candidate.product, price: Number(candidate.product.price), image: candidate.product.image || FALLBACK_PRODUCT_IMAGE, imageAlt: candidate.product.imageAlt || candidate.product.name }, quantity }); return all; }, []) : []; } catch { return []; } };
