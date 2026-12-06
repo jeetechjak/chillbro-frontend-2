@@ -8,5 +8,6 @@ export default function AccountSidebar() {
     <NavLink to="/store/profile">Profile</NavLink>
     <NavLink to="/store/addresses">Addresses</NavLink>
     <NavLink to="/store/reset-password">Change password</NavLink>
+    <NavLink to="/store/support">Support tickets</NavLink>
   </aside>;
 }

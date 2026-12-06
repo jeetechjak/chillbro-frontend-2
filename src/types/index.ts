@@ -27,6 +27,8 @@ export interface Product {
   category?: string;
   categories?: Array<{ id: string; name: string; urlKey?: string }>;
   stock?: number;
+  isInStock?: boolean;
+  status?: string;
   compareAtPrice?: number | null;
   specialPrice?: number | null;
   basePrice?: number;

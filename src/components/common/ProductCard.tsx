@@ -5,6 +5,7 @@ import { FALLBACK_PRODUCT_IMAGE } from "../../utils/images";
 import Icon from "./Icon";
 import { Link } from "react-router-dom";
 import { useCart } from "../../storefront/useCart";
+import { useEffect, useRef, useState } from "react";
 
 interface ProductCardProps {
   product: Product;
@@ -17,7 +18,31 @@ function handleImageError(event: SyntheticEvent<HTMLImageElement>) {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { add } = useCart();
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [cartError, setCartError] = useState("");
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { name, description, size, price, rating, reviews, image, imageAlt } = product;
+
+  useEffect(() => () => {
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+  }, []);
+
+  const handleAdd = async () => {
+    setAdding(true);
+    setAdded(false);
+    setCartError("");
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    try {
+      await add(product);
+      setAdded(true);
+      addedTimer.current = setTimeout(() => setAdded(false), 3000);
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : "Unable to add product to cart.");
+    } finally {
+      setAdding(false);
+    }
+  };
 
   return (
     <article className="product-card">
@@ -42,9 +67,10 @@ export default function ProductCard({ product }: ProductCardProps) {
           <Icon name="fa-solid fa-truck" /> 30–45 mins
         </span>
       </div>
-      <button type="button" className="add-cart" onClick={() => add(product)}>
-        Add to Cart
+      <button type="button" className="add-cart" disabled={adding} onClick={() => void handleAdd()}>
+        {adding ? "Adding..." : added ? "Added" : "Add to Cart"}
       </button>
+      {cartError && <small className="form-error" role="alert">{cartError}</small>}
     </article>
   );
 }

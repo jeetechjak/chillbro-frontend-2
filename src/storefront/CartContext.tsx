@@ -33,8 +33,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
     finally { setAuthenticated(false); setItems(readCart()); }
   }, []);
   const value = useMemo(() => ({
-    items, itemCount: items.reduce((sum, item) => sum + item.quantity, 0), subtotal: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0), authenticated, authChecked,
-    add: (product: Product, quantity = 1) => { const safe = Math.max(1, Math.floor(quantity)); if (authenticated) { const current = items.find((item) => String(item.product.id) === String(product.id)); void apiRequest<CartResponse>('/api/cart/items', { method: 'PUT', body: JSON.stringify({ product_id: String(product.id), quantity: (current?.quantity || 0) + safe }) }).then(refresh); } else setItems((current) => { const found = current.find((item) => String(item.product.id) === String(product.id)); return found ? current.map((item) => String(item.product.id) === String(product.id) ? { ...item, quantity: item.quantity + safe } : item) : [...current, { product, quantity: safe }]; }); },
+    items, itemCount: new Set(items.map((item) => String(item.product.id))).size, subtotal: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0), authenticated, authChecked,
+    add: async (product: Product, quantity = 1) => {
+      const safe = Math.max(1, Math.floor(quantity));
+      const currentQuantity = items.find((item) => String(item.product.id) === String(product.id))?.quantity || 0;
+      if (product.status !== 'in_stock' && product.stock !== undefined && currentQuantity + safe > product.stock) {
+        throw new Error(`Only ${product.stock} units are currently available.`);
+      }
+      const existingVendorId = items[0]?.product.vendorId;
+      const productVendorId = product.vendorId;
+      const isDifferentVendor = existingVendorId !== undefined && productVendorId !== undefined && String(existingVendorId) !== String(productVendorId);
+      if (isDifferentVendor) {
+        const reset = window.confirm('Your cart contains products from another vendor. Would you like to reset the cart and add this product?');
+        if (!reset) return;
+        if (authenticated) {
+          await apiRequest('/api/cart', { method: 'DELETE' });
+          const response = await apiRequest<CartResponse>('/api/cart/items', { method: 'PUT', body: JSON.stringify({ product_id: String(product.id), quantity: safe }) });
+          refresh(response);
+        } else {
+          setItems([{ product, quantity: safe }]);
+        }
+        return;
+      }
+      if (authenticated) {
+        const current = items.find((item) => String(item.product.id) === String(product.id));
+        const response = await apiRequest<CartResponse>('/api/cart/items', {
+          method: 'PUT',
+          body: JSON.stringify({ product_id: String(product.id), quantity: (current?.quantity || 0) + safe }),
+        });
+        refresh(response);
+      } else setItems((current) => { const found = current.find((item) => String(item.product.id) === String(product.id)); return found ? current.map((item) => String(item.product.id) === String(product.id) ? { ...item, quantity: item.quantity + safe } : item) : [...current, { product, quantity: safe }]; });
+    },
     update: (id: string | number, quantity: number) => { const safe = Math.floor(quantity); if (authenticated) { const request = safe > 0 ? apiRequest<CartResponse>('/api/cart/items', { method: 'PUT', body: JSON.stringify({ product_id: String(id), quantity: safe }) }) : apiRequest<CartResponse>(`/api/cart/items/${encodeURIComponent(String(id))}`, { method: 'DELETE' }); void request.then(refresh); } else setItems((current) => safe > 0 ? current.map((item) => String(item.product.id) === String(id) ? { ...item, quantity: safe } : item) : current.filter((item) => String(item.product.id) !== String(id))); },
     remove: (id: string | number) => { if (authenticated) void apiRequest<CartResponse>(`/api/cart/items/${encodeURIComponent(String(id))}`, { method: 'DELETE' }).then(refresh); else setItems((current) => current.filter((item) => String(item.product.id) !== String(id))); },
     clear: () => setItems([]), syncAuthenticatedCart, logout,

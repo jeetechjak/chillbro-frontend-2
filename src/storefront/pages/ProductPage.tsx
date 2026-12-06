@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "../../components/common/Icon";
 import ProductCard from "../../components/common/ProductCard";
@@ -16,8 +16,15 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [adding, setAdding] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [cartError, setCartError] = useState("");
   const [detailTab, setDetailTab] = useState<"description" | "origin" | "tasting-notes" | "theme-tone" | "details" | "reviews">("description");
   const { add } = useCart();
+
+  useEffect(() => () => {
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+  }, []);
 
   useEffect(() => {
     apiRequest<{ data: Record<string, unknown> }>(`/api/storefront/products/${productId}`)
@@ -38,6 +45,21 @@ export default function ProductPage() {
   const categoryLabel = product.categories?.map((category) => category.name).filter(Boolean).join(", ") || product.category || "Uncategorised";
   const offerIsActive = product.specialPrice !== null && product.specialPrice !== undefined && product.price === product.specialPrice;
   const offerEndLabel = product.offerEnds ? new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" }).format(new Date(product.offerEnds)) : "";
+  const handleAdd = async () => {
+    setAdding(true);
+    setMessage("");
+    setCartError("");
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    try {
+      await add(product, quantity);
+      setMessage("Added");
+      addedTimer.current = setTimeout(() => setMessage(""), 3000);
+    } catch (error) {
+      setCartError(error instanceof Error ? error.message : "Unable to add product to cart.");
+    } finally {
+      setAdding(false);
+    }
+  };
 
   return <main className="store-page">
     <DirectoryBanner title={product.name} subtitle={bannerSubtitle} icon="fa-solid fa-wine-bottle" />
@@ -69,8 +91,9 @@ export default function ProductPage() {
         <p className="stock-note">{product.stock && product.stock > 0 ? `${product.stock} available` : "Availability confirmed at checkout"}</p>
         <div className="product-purchase-row">
           <div><label htmlFor="product-quantity">Quantity</label><div className="quantity-control"><button type="button" aria-label="Decrease quantity" onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button><strong id="product-quantity">{quantity}</strong><button type="button" aria-label="Increase quantity" onClick={() => setQuantity(quantity + 1)}>+</button></div></div>
-          <button type="button" className="btn btn-wine" onClick={() => { add(product, quantity); setMessage("Added to cart."); }}><Icon name="fa-solid fa-cart-shopping" /> {message || "Add to Cart"}</button>
+          <button type="button" className="btn btn-wine" disabled={adding} onClick={() => void handleAdd()}><Icon name={adding ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-cart-shopping"} /> {adding ? "Adding..." : message || "Add to Cart"}</button>
         </div>
+        {cartError && <p className="form-error" role="alert">{cartError}</p>}
       </section>
     </div>
     <section className="product-assurances" aria-label="Purchase assurances">
