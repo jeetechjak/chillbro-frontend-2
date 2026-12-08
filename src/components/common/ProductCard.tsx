@@ -46,9 +46,6 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="product-card">
-      <button type="button" className="heart" aria-label={`Add ${name} to wishlist`}>
-        <Icon name="fa-regular fa-heart" />
-      </button>
       <Link to={`/store/products/${product.id}`} className="product-image">
         <img src={image} alt={imageAlt} loading="lazy" onError={handleImageError} />
       </Link>

@@ -1,17 +1,23 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Topbar from "../../components/layout/Topbar";
 import Footer from "../../components/layout/Footer";
 import Icon from "../../components/common/Icon";
 import logo from "../../assets/logo-50x50.png";
 import { useCart } from "../useCart";
+import type { Product } from "../../types";
+import { apiRequest } from "../../config/api";
+import { mapProduct } from "../../utils/product";
 
 export type StoreLocation = { latitude: number; longitude: number };
+interface SearchResponse { rows?: Record<string, unknown>[]; data?: Record<string, unknown>[]; products?: Record<string, unknown>[]; }
 
 export default function StorefrontLayout() {
   const { itemCount, subtotal, authenticated, logout } = useCart();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [location, setLocation] = useState<StoreLocation | null>(null);
   const [locationMessage, setLocationMessage] = useState("");
@@ -29,7 +35,18 @@ export default function StorefrontLayout() {
   };
   const closeMenu = () => setMenuOpen(false);
   const handleLogout = async () => { await logout().catch(() => undefined); closeMenu(); navigate("/", { replace: true }); };
-  const submitSearch = (event: React.FormEvent) => { event.preventDefault(); closeMenu(); navigate(`/store/vendors?search=${encodeURIComponent(search.trim())}`); };
+  useEffect(() => {
+    const term = search.trim();
+    if (term.length < 2) { setSuggestions([]); return undefined; }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      apiRequest<SearchResponse>(`/api/storefront/products?search=${encodeURIComponent(term)}&limit=5`, { signal: controller.signal })
+        .then((result) => setSuggestions((result.rows ?? result.data ?? result.products ?? []).map(mapProduct)))
+        .catch(() => { if (!controller.signal.aborted) setSuggestions([]); });
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [search]);
+  const submitSearch = (event: React.FormEvent) => { event.preventDefault(); const term = search.trim(); closeMenu(); setSearchOpen(false); if (term) navigate(`/store/search?q=${encodeURIComponent(term)}`); };
   const customerRoute = (path: string) => authenticated ? path : "/store/login";
   const customerRouteState = (path: string) => authenticated ? undefined : { from: path };
   const navLinks = <>
@@ -50,11 +67,18 @@ export default function StorefrontLayout() {
             <img className="brand-logo-image" src={logo} alt="Chillbro" />
             <span className="brand-tag">GOOD DRINKS. GREAT TIMES.</span>
           </Link>
-          <form className="searchbox" role="search" onSubmit={submitSearch}>
-            <Icon name="fa-solid fa-magnifying-glass" className="searchbox__icon" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search drinks, brands and occasions" aria-label="Search products" />
-            <button type="submit" aria-label="Search"><span>Search</span><Icon name="fa-solid fa-arrow-right" /></button>
-          </form>
+          <div className="header-search-wrap">
+            <form className="searchbox" role="search" onSubmit={submitSearch}>
+              <Icon name="fa-solid fa-magnifying-glass" className="searchbox__icon" />
+              <input value={search} onFocus={() => setSearchOpen(true)} onChange={(event) => { setSearch(event.target.value); setSearchOpen(true); }} type="search" placeholder="Search drinks, brands and occasions" aria-label="Search products" />
+              <button type="submit" aria-label="Search"><span>Search</span><Icon name="fa-solid fa-arrow-right" /></button>
+            </form>
+            {searchOpen && search.trim().length >= 2 && <div className="header-search-suggestions" role="listbox">
+              {suggestions.map((product) => <Link key={String(product.id)} to={`/store/products/${product.id}`} onClick={() => setSearchOpen(false)}><span>{product.name}</span><small>{product.vendorName || "Approved vendor"}</small></Link>)}
+              {suggestions.length === 0 && <span className="header-search-suggestions__empty">Searching products…</span>}
+              <button type="button" onClick={() => { setSearchOpen(false); navigate(`/store/search?q=${encodeURIComponent(search.trim())}`); }}>View all results</button>
+            </div>}
+          </div>
           <div className="header-actions">
             <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
             {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>My Account</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}

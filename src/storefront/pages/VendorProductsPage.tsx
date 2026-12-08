@@ -50,7 +50,10 @@ export default function VendorProductsPage() {
       apiRequest<{ data: StoreBrand[] }>("/api/storefront/brands"),
     ]).then(([vendorResult, categoryResult, brandResult]) => {
       if (!active) return;
-      setVendor(vendorResult.data);
+      setVendor({
+        ...vendorResult.data,
+        productCount: Number((vendorResult.data as Vendor & { product_count?: number }).product_count ?? vendorResult.data.productCount ?? 0),
+      });
       setCategories(categoryResult.data);
       setBrands(brandResult.data);
     }).catch((requestError: Error) => active && setError(requestError.message));
@@ -126,7 +129,7 @@ export default function VendorProductsPage() {
         <FilterGroup title="Brands"><div className="vendor-catalog__scroll-list">{brands.map((item) => <label key={item.id}><input type="checkbox" checked={brandsSelected.includes(item.slug)} onChange={() => toggleListFilter("brands", item.slug)} />{item.name}</label>)}</div>{brandsSelected.length > 0 && <button className="vendor-catalog__clear-choice" type="button" onClick={() => clearListFilter("brands")}>Clear brands</button>}</FilterGroup>
         <FilterGroup title="Price range"><form className="vendor-catalog__price-range" onSubmit={applyPrice}><input type="number" min="0" inputMode="decimal" value={minDraft} onChange={(event) => setMinDraft(event.target.value)} placeholder="Min $" aria-label="Minimum price" /><span>–</span><input type="number" min="0" inputMode="decimal" value={maxDraft} onChange={(event) => setMaxDraft(event.target.value)} placeholder="Max $" aria-label="Maximum price" /><button type="submit">Apply</button></form></FilterGroup>
       </aside>
-      <section className="vendor-catalog__products" aria-live="polite"><div className="vendor-catalog__result-bar"><div><strong>{pagination.total} {pagination.total === 1 ? "product" : "products"}</strong><span>{activeFilterCount ? "Filtered results" : "All available products"}</span></div><label className="vendor-catalog__sort">Sort by<select value={sort} onChange={(event) => updateFilter("sort", event.target.value === "newest" ? "" : event.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label></div>{loading ? <LoadingState /> : error ? <div className="store-state error">{error}</div> : products.length ? <><div className="store-products">{products.map((product) => <ProductCard key={String(product.id)} product={product} />)}</div><Pagination page={pagination.page} totalPages={pagination.total_pages} onPageChange={changePage} /></> : <div className="store-state">No products match these filters.</div>}</section>
+      <section className="vendor-catalog__products" aria-live="polite"><div className="vendor-catalog__result-bar"><div><strong>{pagination.total} {pagination.total === 1 ? "product" : "products"}</strong><span>{activeFilterCount ? "Filtered results" : "All available products"}</span></div><label className="vendor-catalog__sort">Sort by<select value={sort} onChange={(event) => updateFilter("sort", event.target.value === "newest" ? "" : event.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></label></div>{loading ? <LoadingState /> : error ? <div className="store-state error">{error}</div> : products.length ? <><div className="store-products">{products.map((product) => <ProductCard key={String(product.id)} product={product} />)}</div><Pagination page={pagination.page} totalPages={pagination.total_pages} onPageChange={changePage} /></> : <div className="store-state">{vendor && vendor.productCount === 0 ? "This vendor currently has no products available." : "No products match the selected filters."}</div>}</section>
     </div>
   </main>;
 }

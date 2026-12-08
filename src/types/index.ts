@@ -22,6 +22,9 @@ export interface Product {
   imageAlt: string;
   vendorId?: string | number;
   vendorName?: string;
+  vendorAddress?: string;
+  vendorLatitude?: number | null;
+  vendorLongitude?: number | null;
   brand?: string;
   brandId?: string;
   category?: string;
