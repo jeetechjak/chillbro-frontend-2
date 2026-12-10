@@ -47,15 +47,17 @@ export default function StorefrontLayout() {
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [search]);
   const submitSearch = (event: React.FormEvent) => { event.preventDefault(); const term = search.trim(); closeMenu(); setSearchOpen(false); if (term) navigate(`/store/search?q=${encodeURIComponent(term)}`); };
-  const customerRoute = (path: string) => authenticated ? path : "/store/login";
-  const customerRouteState = (path: string) => authenticated ? undefined : { from: path };
   const navLinks = <>
     <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
     <NavLink to="/store/categories" onClick={closeMenu}>Shop</NavLink>
     <NavLink to="/store/brands" onClick={closeMenu}>Brands</NavLink>
     <NavLink to="/store/vendors" onClick={closeMenu}>Vendors</NavLink>
-    <NavLink to={customerRoute("/store/orders")} state={customerRouteState("/store/orders")} onClick={closeMenu}>My Orders</NavLink>
-    <NavLink to={customerRoute("/store/account")} state={customerRouteState("/store/account")} onClick={closeMenu}>My Account</NavLink>
+    {authenticated
+      ? <NavLink to="/store/orders" onClick={closeMenu}>My Orders</NavLink>
+      : <Link to="/store/login" state={{ from: "/store/orders" }} onClick={closeMenu}>My Orders</Link>}
+    {authenticated
+      ? <NavLink to="/store/account" onClick={closeMenu}>My Account</NavLink>
+      : <Link to="/store/login" state={{ from: "/store/account" }} onClick={closeMenu}>My Account</Link>}
   </>;
 
   return <>
