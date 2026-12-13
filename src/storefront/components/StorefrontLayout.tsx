@@ -11,6 +11,17 @@ import { mapProduct } from "../../utils/product";
 
 export type StoreLocation = { latitude: number; longitude: number };
 interface SearchResponse { rows?: Record<string, unknown>[]; data?: Record<string, unknown>[]; products?: Record<string, unknown>[]; }
+const locationStorageKey = "chillbro-store-location";
+const readStoredLocation = (): StoreLocation | null => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(locationStorageKey) || "null") as Partial<StoreLocation> | null;
+    return stored && Number.isFinite(stored.latitude) && Number.isFinite(stored.longitude)
+      ? { latitude: Number(stored.latitude), longitude: Number(stored.longitude) }
+      : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function StorefrontLayout() {
   const { itemCount, subtotal, authenticated, logout } = useCart();
@@ -19,17 +30,24 @@ export default function StorefrontLayout() {
   const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [location, setLocation] = useState<StoreLocation | null>(null);
+  const [location, setLocation] = useState<StoreLocation | null>(() => readStoredLocation());
   const [locationMessage, setLocationMessage] = useState("");
   const [locationLoading, setLocationLoading] = useState(false);
-  const [locationNoticeVisible, setLocationNoticeVisible] = useState(true);
+  const [locationNoticeVisible, setLocationNoticeVisible] = useState(() => readStoredLocation() === null);
   const requestLocation = () => {
     if (!navigator.geolocation) { setLocationMessage("Location is unavailable on this device."); return; }
     setLocationLoading(true);
     setLocationMessage("");
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => { setLocation({ latitude: coords.latitude, longitude: coords.longitude }); setLocationLoading(false); setLocationMessage("Location enabled. Find nearby shops on the vendors page."); },
-      () => { setLocationLoading(false); setLocationMessage("Location unavailable. You can still browse all shops."); },
+      ({ coords }) => {
+        const nextLocation = { latitude: coords.latitude, longitude: coords.longitude };
+        setLocation(nextLocation);
+        try { localStorage.setItem(locationStorageKey, JSON.stringify(nextLocation)); } catch { /* Storage may be disabled. */ }
+        setLocationLoading(false);
+        setLocationMessage("Location enabled. Find nearby shops on the vendors page.");
+        setLocationNoticeVisible(false);
+      },
+      () => { setLocationLoading(false); setLocationMessage("Location unavailable. You can still browse all shops."); setLocationNoticeVisible(true); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   };

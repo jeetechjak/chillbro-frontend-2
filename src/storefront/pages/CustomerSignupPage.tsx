@@ -3,6 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../../config/api';
 
 const initial = { full_name: '', email: '', phone_number: '', date_of_birth: '', gender: '', password: '', confirm_password: '', address_line_1: '', address_line_2: '', city: '', state: 'NSW', postcode: '', age_proof_type: '', age_confirmed: false };
+const ageProofTypes = [
+  ['australian_driver_licence', 'Australian Driver Licence (physical or digital where permitted)'],
+  ['australian_learner_permit', 'Australian Learner Permit (with photo)'],
+  ['australian_proof_of_age_card', 'Proof of Age Card issued by an Australian state or territory (or equivalent Photo Card)'],
+  ['australian_passport', 'Australian Passport'],
+  ['foreign_passport', 'Foreign Passport'],
+  ['keypass_identity_card', 'Keypass Identity Card (Australia Post) (where still valid)'],
+] as const;
 
 export default function CustomerSignupPage() {
   const [form, setForm] = useState(initial);
@@ -15,7 +23,7 @@ export default function CustomerSignupPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setError('');
     if (!form.age_confirmed) return setError('You must confirm that you are at least 18 years old.');
-    if (!form.age_proof_type || !proof) return setError('Select an Australian photo ID type and attach your proof.');
+    if (!form.age_proof_type || !proof) return setError('Select an accepted photo ID type and attach your proof.');
     const body = new FormData();
     Object.entries(form).forEach(([key, value]) => body.append(key, String(value)));
     body.append('delivery_address', JSON.stringify({ address_line_1: form.address_line_1, address_line_2: form.address_line_2, city: form.city, state: form.state, postcode: form.postcode, country: 'Australia' }));
@@ -36,7 +44,7 @@ export default function CustomerSignupPage() {
       <label>Phone number<input required inputMode="tel" value={form.phone_number} onChange={(event) => set('phone_number', event.target.value)} /></label>
       <label>Date of birth<input required type="date" value={form.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} /></label>
       <label>Gender (optional)<select value={form.gender} onChange={(event) => set('gender', event.target.value)}><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
-      <label>Australian photo ID type<select required value={form.age_proof_type} onChange={(event) => set('age_proof_type', event.target.value)}><option value="">Select proof type</option><option value="australian_driver_licence">Australian driver licence</option><option value="australian_proof_of_age_card">Australian proof of age card</option><option value="australian_passport">Australian passport</option></select></label>
+      <label>Photo ID type<select required value={form.age_proof_type} onChange={(event) => set('age_proof_type', event.target.value)}><option value="">Select proof type</option>{ageProofTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>Age proof (JPG, PNG or PDF)<input required type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={(event) => setProof(event.target.files?.[0] ?? null)} /></label>
       <label>Address line 1<input required value={form.address_line_1} onChange={(event) => set('address_line_1', event.target.value)} /></label>
       <label>Address line 2 (optional)<input value={form.address_line_2} onChange={(event) => set('address_line_2', event.target.value)} /></label>

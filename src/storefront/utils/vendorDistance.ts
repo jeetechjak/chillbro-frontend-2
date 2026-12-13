@@ -1,6 +1,31 @@
 import type { Vendor } from '../../types';
 import type { StoreLocation } from '../components/StorefrontLayout';
 
+const geocodeCacheKey = 'chillbro-vendor-geocodes-v1';
+type GeocodeCache = Record<string, StoreLocation>;
+
+const readGeocodeCache = (): GeocodeCache => {
+  try {
+    const value = JSON.parse(localStorage.getItem(geocodeCacheKey) || '{}') as GeocodeCache;
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+};
+
+const saveGeocodeCache = (cache: GeocodeCache) => {
+  try { localStorage.setItem(geocodeCacheKey, JSON.stringify(cache)); } catch { /* Storage may be disabled. */ }
+};
+
+const vendorAddress = (vendor: Vendor) => [
+  vendor.address_line_1,
+  vendor.address_line_2,
+  vendor.city,
+  vendor.state,
+  vendor.postcode,
+  vendor.country || 'Australia',
+].filter((value) => value?.trim()).join(', ');
+
 export function distanceKm(from: StoreLocation, to: StoreLocation): number {
   const radians = (degrees: number) => degrees * Math.PI / 180;
   const dLat = radians(to.latitude - from.latitude);
@@ -12,6 +37,8 @@ export function distanceKm(from: StoreLocation, to: StoreLocation): number {
 export async function locateVendors(vendors: Vendor[], location: StoreLocation, token: string, signal: AbortSignal): Promise<Record<string, number>> {
   const groups = new Map<string, Vendor[]>();
   const distances: Record<string, number> = {};
+  const geocodeCache = readGeocodeCache();
+  let cacheChanged = false;
   for (const vendor of vendors) {
     const latitude = vendor.latitude == null || vendor.latitude === '' ? NaN : Number(vendor.latitude);
     const longitude = vendor.longitude == null || vendor.longitude === '' ? NaN : Number(vendor.longitude);
@@ -19,10 +46,14 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
       distances[String(vendor.id)] = distanceKm(location, { latitude, longitude });
       continue;
     }
+    const address = vendorAddress(vendor);
+    if (!address || (!vendor.address_line_1?.trim() && !vendor.city?.trim() && !vendor.postcode?.trim())) continue;
+    const cached = geocodeCache[address];
+    if (cached && Number.isFinite(cached.latitude) && Number.isFinite(cached.longitude)) {
+      distances[String(vendor.id)] = distanceKm(location, cached);
+      continue;
+    }
     if (!token) continue;
-    // A street address and locality are needed to avoid misleading distances.
-    if (!vendor.address_line_1?.trim() || !(vendor.address_line_2?.trim() || vendor.city?.trim())) continue;
-    const address = [vendor.address_line_1, vendor.address_line_2, vendor.city, vendor.state, vendor.postcode, 'Australia'].filter(Boolean).join(', ');
     groups.set(address, [...(groups.get(address) || []), vendor]);
   }
   const queue = [...groups.entries()];
@@ -39,12 +70,16 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
         const data = await response.json();
         const coordinates = data.features?.[0]?.geometry?.coordinates;
         if (!Array.isArray(coordinates) || !Number.isFinite(coordinates[0]) || !Number.isFinite(coordinates[1])) continue;
-        const distance = distanceKm(location, { longitude: coordinates[0], latitude: coordinates[1] });
+        const coordinatesLocation = { longitude: Number(coordinates[0]), latitude: Number(coordinates[1]) };
+        geocodeCache[address] = coordinatesLocation;
+        cacheChanged = true;
+        const distance = distanceKm(location, coordinatesLocation);
         matches.forEach(vendor => { distances[String(vendor.id)] = distance; });
       } catch { if (!signal.aborted) failed = true; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+  if (cacheChanged && !signal.aborted) saveGeocodeCache(geocodeCache);
   if (failed && !Object.keys(distances).length && !signal.aborted) throw new Error('Unable to calculate distances right now.');
   return distances;
 }
