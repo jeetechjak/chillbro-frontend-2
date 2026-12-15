@@ -1213,6 +1213,24 @@
   column-gap: 14px;
   text-align: left;
 }
+.signup-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 18px 0 22px;
+  text-align: left;
+}
+.signup-steps span {
+  padding: 8px 6px;
+  border-bottom: 2px solid #e6ddd5;
+  color: #8b8179;
+  font-size: 11px;
+}
+.signup-steps span.active { border-color: var(--wine); color: var(--wine); font-weight: 700; }
+.signup-steps span.complete { border-color: #287356; color: #287356; }
+.form-field-error { display: block; margin-top: 5px; color: #b42318; font-size: 11px; font-weight: 500; }
+.signup-step-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+@media (max-width: 620px) { .signup-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .signup-step-actions { flex-direction: column; } }
 .license-check {
   display: flex !important;
   align-items: flex-start;

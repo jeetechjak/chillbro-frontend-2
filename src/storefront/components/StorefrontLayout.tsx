@@ -70,6 +70,7 @@ export default function StorefrontLayout() {
     <NavLink to="/store/categories" onClick={closeMenu}>Shop</NavLink>
     <NavLink to="/store/brands" onClick={closeMenu}>Brands</NavLink>
     <NavLink to="/store/vendors" onClick={closeMenu}>Vendors</NavLink>
+    <NavLink to="/store/driver-signup" onClick={closeMenu}>Become a Driver</NavLink>
     {authenticated
       ? <NavLink to="/store/orders" onClick={closeMenu}>My Orders</NavLink>
       : <Link to="/store/login" state={{ from: "/store/orders" }} onClick={closeMenu}>My Orders</Link>}
@@ -101,6 +102,7 @@ export default function StorefrontLayout() {
           </div>
           <div className="header-actions">
             <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
+            <Link className="header-action vendor-signup-header" to="/store/driver-signup"><Icon name="fa-solid fa-truck" /><span>Become a Driver</span></Link>
             {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>My Account</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}
             {authenticated && <button className="header-action header-logout" type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /><span>Logout</span></button>}
             <Link className="header-cart-icon" to="/store/cart" aria-label={`Cart, ${itemCount} items`}><i className="fa-solid fa-cart-shopping" aria-hidden="true" /><span className="cart-badge">{itemCount}</span></Link>
@@ -112,6 +114,7 @@ export default function StorefrontLayout() {
         <nav id="storefront-navigation" className={`mobile-nav ${menuOpen ? "is-open" : ""}`} aria-label="Mobile navigation">
           {navLinks}
           <Link to="/store/vendor-signup" onClick={closeMenu}>Become a Vendor</Link>
+          <Link to="/store/driver-signup" onClick={closeMenu}>Become a Driver</Link>
           {authenticated && <button type="button" onClick={() => void handleLogout()}>Logout</button>}
         </nav>
       </div>
