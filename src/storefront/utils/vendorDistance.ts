@@ -34,6 +34,14 @@ export function distanceKm(from: StoreLocation, to: StoreLocation): number {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
 }
 
+const logDistanceCoordinates = (source: string, from: StoreLocation, to: StoreLocation) => {
+  console.log('[Vendor distance]', {
+    source,
+    sourceCoordinates: { latitude: from.latitude, longitude: from.longitude },
+    destinationCoordinates: { latitude: to.latitude, longitude: to.longitude },
+  });
+};
+
 export async function locateVendors(vendors: Vendor[], location: StoreLocation, token: string, signal: AbortSignal): Promise<Record<string, number>> {
   const groups = new Map<string, Vendor[]>();
   const distances: Record<string, number> = {};
@@ -43,13 +51,16 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
     const latitude = vendor.latitude == null || vendor.latitude === '' ? NaN : Number(vendor.latitude);
     const longitude = vendor.longitude == null || vendor.longitude === '' ? NaN : Number(vendor.longitude);
     if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
-      distances[String(vendor.id)] = distanceKm(location, { latitude, longitude });
+      const vendorLocation = { latitude, longitude };
+      logDistanceCoordinates('vendor coordinates', location, vendorLocation);
+      distances[String(vendor.id)] = distanceKm(location, vendorLocation);
       continue;
     }
     const address = vendorAddress(vendor);
     if (!address || (!vendor.address_line_1?.trim() && !vendor.city?.trim() && !vendor.postcode?.trim())) continue;
     const cached = geocodeCache[address];
     if (cached && Number.isFinite(cached.latitude) && Number.isFinite(cached.longitude)) {
+      logDistanceCoordinates('cached address coordinates', location, cached);
       distances[String(vendor.id)] = distanceKm(location, cached);
       continue;
     }
@@ -73,6 +84,7 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
         const coordinatesLocation = { longitude: Number(coordinates[0]), latitude: Number(coordinates[1]) };
         geocodeCache[address] = coordinatesLocation;
         cacheChanged = true;
+        logDistanceCoordinates('Mapbox geocoded address', location, coordinatesLocation);
         const distance = distanceKm(location, coordinatesLocation);
         matches.forEach(vendor => { distances[String(vendor.id)] = distance; });
       } catch { if (!signal.aborted) failed = true; }
