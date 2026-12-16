@@ -43,6 +43,7 @@ export interface Product {
   tone?: string;
   images?: string[];
   sku?: string;
+  taxPercentage?: number;
   relatedProducts?: Product[];
 }
 
