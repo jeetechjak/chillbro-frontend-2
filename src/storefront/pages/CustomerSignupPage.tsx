@@ -23,15 +23,16 @@ export default function CustomerSignupPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setError('');
     if (!form.age_confirmed) return setError('You must confirm that you are at least 18 years old.');
-    if (!form.age_proof_type || !proof) return setError('Select an accepted photo ID type and attach your proof.');
+    if (form.age_proof_type && !proof) return setError('Attach the selected photo ID proof, or clear the photo ID type.');
+    if (proof && !form.age_proof_type) return setError('Select a photo ID type for the attached proof, or remove the file.');
     const body = new FormData();
     Object.entries(form).forEach(([key, value]) => body.append(key, String(value)));
     body.append('delivery_address', JSON.stringify({ address_line_1: form.address_line_1, address_line_2: form.address_line_2, city: form.city, state: form.state, postcode: form.postcode, country: 'Australia' }));
-    body.append('age_proof', proof);
+    if (proof) body.append('age_proof', proof);
     setLoading(true);
     try {
       await apiRequest('/api/customers/register', { method: 'POST', body });
-      navigate('/store/login', { replace: true, state: { email: form.email, message: 'Account created. Your age proof is pending review.' } });
+      navigate('/store/login', { replace: true, state: { email: form.email, message: proof ? 'Account created. Your age proof is pending review.' : 'Account created. You can submit age proof later for verification.' } });
     } catch (requestError) { setError(requestError instanceof Error ? requestError.message : 'Unable to create account.'); }
     finally { setLoading(false); }
   };
@@ -44,8 +45,8 @@ export default function CustomerSignupPage() {
       <label>Phone number<input required inputMode="tel" value={form.phone_number} onChange={(event) => set('phone_number', event.target.value)} /></label>
       <label>Date of birth<input required type="date" value={form.date_of_birth} onChange={(event) => set('date_of_birth', event.target.value)} /></label>
       <label>Gender (optional)<select value={form.gender} onChange={(event) => set('gender', event.target.value)}><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
-      <label>Photo ID type<select required value={form.age_proof_type} onChange={(event) => set('age_proof_type', event.target.value)}><option value="">Select proof type</option>{ageProofTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>Age proof (JPG, PNG or PDF)<input required type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={(event) => setProof(event.target.files?.[0] ?? null)} /></label>
+      <label>Photo ID type (optional)<select value={form.age_proof_type} onChange={(event) => set('age_proof_type', event.target.value)}><option value="">Select proof type</option>{ageProofTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>Age proof (optional: JPG, PNG or PDF)<input type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" onChange={(event) => setProof(event.target.files?.[0] ?? null)} /></label>
       <label>Address line 1<input required value={form.address_line_1} onChange={(event) => set('address_line_1', event.target.value)} /></label>
       <label>Address line 2 (optional)<input value={form.address_line_2} onChange={(event) => set('address_line_2', event.target.value)} /></label>
       <label>City<input required value={form.city} onChange={(event) => set('city', event.target.value)} /></label>
