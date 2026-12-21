@@ -21,7 +21,26 @@ export default function DriverSignupPage() {
   const [formStep, setFormStep] = useState(0); const [otpStep, setOtpStep] = useState(false); const [code, setCode] = useState(''); const [devCode, setDevCode] = useState(''); const [errors, setErrors] = useState<Record<string, string>>({}); const [notice, setNotice] = useState(''); const [loading, setLoading] = useState(false); const [complete, setComplete] = useState(false);
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(form)); }, [form]);
   const update = (name: string, value: string) => { setForm((current) => ({ ...current, [name]: value })); setErrors((current) => ({ ...current, [name]: '' })); setNotice(''); };
-  const validateStep = (step: number) => { const next: Record<string, string> = {}; requiredByStep[step].forEach((key) => { if (!form[key]?.trim()) next[key] = `${labels[key] || 'This field'} is required.`; }); if (step === 0) { if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Enter a valid email address.'; if (form.password && (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password) || !/[^A-Za-z0-9]/.test(form.password))) next.password = 'Use at least 8 characters with a letter, number and special character.'; if (form.password !== form.confirm_password) next.confirm_password = 'Passwords do not match.'; if (form.age_confirmed !== 'true') next.age_confirmed = 'You must confirm that you are at least 18 years old.'; } if (step === 1 && !uploads.profile_photo) next.profile_photo = 'Profile photo is required.'; if (step === 2 && form.vehicle_type === 'bicycle') ['licence_number','licence_issuing_state','licence_class','licence_type','licence_expiry_date','vehicle_make','vehicle_model','registration_number','registration_state','registration_expiry_date','insurance_provider','insurance_expiry_date'].forEach((key) => { delete next[key]; }); setErrors(next); return Object.keys(next).length === 0; };
+  const validateStep = (step: number) => { const next: Record<string, string> = {}; requiredByStep[step].forEach((key) => { if (!form[key]?.trim()) next[key] = `${labels[key] || 'This field'} is required.`; }); if (step === 0) { if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Enter a valid email address.'; if (form.password && (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password) || !/[^A-Za-z0-9]/.test(form.password))) next.password = 'Use at least 8 characters with a letter, number and special character.'; if (form.password !== form.confirm_password) next.confirm_password = 'Passwords do not match.'; if (form.age_confirmed !== 'true') next.age_confirmed = 'You must confirm that you are at least 18 years old.'; } if (step === 1 && !uploads.profile_photo) next.profile_photo = 'Profile photo is required.'; if (step === 2 && form.vehicle_type === 'bicycle') ['licence_number','licence_issuing_state','licence_class','licence_type','licence_expiry_date','vehicle_make','vehicle_model','registration_number','registration_state','registration_expiry_date','insurance_provider','insurance_expiry_date'].forEach((key) => { delete next[key]; });
+    if (step === 2 && form.vehicle_type !== 'bicycle') {
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Australia/Sydney' }).format(new Date());
+      for (const [key, label] of Object.entries({
+        licence_expiry_date: 'Driving licence',
+        registration_expiry_date: 'Vehicle registration',
+        insurance_expiry_date: 'Vehicle insurance',
+      })) {
+        const value = String(form[key] ?? '');
+        const date = new Date(value + 'T00:00:00Z');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+          next[key] = `Enter a valid expiry date for ${label.toLowerCase()}.`;
+        }
+        if (value < today) next[key] = `${label} has expired. Enter today's date or a future date.`;
+      }
+    }
+    setErrors(next);
+    if (Object.keys(next).length) { setFormStep(step); return false; }
+    return true;
+  };
   const next = () => { if (validateStep(formStep)) { setFormStep((current) => Math.min(3, current + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
   const requestOtp = async () => { if (![0, 1, 2, 3].every(validateStep)) return; setLoading(true); setErrors({}); try { const result = await apiRequest<{ data: { otp?: string } }>('/api/drivers/send-otp', { method: 'POST', body: JSON.stringify(form) }); setDevCode(result.data.otp || ''); setOtpStep(true); setNotice('A verification code has been sent to your email.'); } catch (error) { setNotice(''); setErrors({ form: error instanceof Error ? error.message : 'Unable to send verification code.' }); } finally { setLoading(false); } };
   const verify = async (event: FormEvent) => { event.preventDefault(); if (!/^\d{6}$/.test(code)) return setErrors({ code: 'Enter the six-digit verification code.' }); setLoading(true); setErrors({}); const payload = new FormData(); payload.append('email', form.email); payload.append('code', code); Object.entries(uploads).forEach(([key, file]) => { if (file) payload.append(key, file); }); try { await apiRequest('/api/drivers/register', { method: 'POST', body: payload }); localStorage.removeItem(storageKey); setComplete(true); } catch (error) { setErrors({ form: error instanceof Error ? error.message : 'Unable to complete driver registration.' }); } finally { setLoading(false); } };

@@ -622,6 +622,7 @@
 .catalog-toolbar input,
 .catalog-toolbar select,
 .checkout-form input,
+.checkout-form textarea,
 .checkout-form select,
 .profile-card input,
 .profile-card select,
@@ -641,7 +642,20 @@
   color: var(--ink);
   cursor: pointer;
 }
+.checkout-form .checkout-instructions {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+.checkout-instructions textarea {
+  font: inherit;
+  resize: vertical;
+}
+.checkout-instructions small {
+  justify-self: end;
+}
 .checkout-form input:focus,
+.checkout-form textarea:focus,
 .checkout-form select:focus,
 .profile-card input:focus,
 .profile-card select:focus,
