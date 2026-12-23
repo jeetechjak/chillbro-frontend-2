@@ -2340,6 +2340,17 @@
   color: #790018;
   white-space: nowrap;
 }
+.location-notice__help {
+  flex-basis: 100%;
+  color: #76685e;
+  font-size: 11px;
+}
+.location-trigger {
+  cursor: pointer;
+}
+.location-trigger i {
+  color: var(--wine);
+}
 .location-notice button:not(.location-notice__close),
 .location-notice a {
   border: 0;

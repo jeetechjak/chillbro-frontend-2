@@ -33,9 +33,27 @@ export default function StorefrontLayout() {
   const [location, setLocation] = useState<StoreLocation | null>(() => readStoredLocation());
   const [locationMessage, setLocationMessage] = useState("");
   const [locationLoading, setLocationLoading] = useState(false);
+  const [locationPermission, setLocationPermission] = useState<PermissionState | "unknown">("unknown");
   const [locationNoticeVisible, setLocationNoticeVisible] = useState(() => readStoredLocation() === null);
+  useEffect(() => {
+    if (!navigator.permissions?.query) return undefined;
+    let permissionStatus: PermissionStatus | undefined;
+    void navigator.permissions.query({ name: "geolocation" }).then((status) => {
+      permissionStatus = status;
+      setLocationPermission(status.state);
+      status.onchange = () => setLocationPermission(status.state);
+    }).catch(() => setLocationPermission("unknown"));
+    return () => {
+      if (permissionStatus) permissionStatus.onchange = null;
+    };
+  }, []);
   const requestLocation = () => {
     if (!navigator.geolocation) { setLocationMessage("Location is unavailable on this device."); return; }
+    if (locationPermission === "denied") {
+      setLocationMessage("Location access is blocked. Allow it in your browser site settings, then select Try again.");
+      setLocationNoticeVisible(true);
+      return;
+    }
     setLocationLoading(true);
     setLocationMessage("");
     navigator.geolocation.getCurrentPosition(
@@ -44,10 +62,20 @@ export default function StorefrontLayout() {
         setLocation(nextLocation);
         try { localStorage.setItem(locationStorageKey, JSON.stringify(nextLocation)); } catch { /* Storage may be disabled. */ }
         setLocationLoading(false);
+        setLocationPermission("granted");
         setLocationMessage("Location enabled. Find nearby shops on the vendors page.");
         setLocationNoticeVisible(false);
       },
-      () => { setLocationLoading(false); setLocationMessage("Location unavailable. You can still browse all shops."); setLocationNoticeVisible(true); },
+      (error) => {
+        setLocationLoading(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationPermission("denied");
+          setLocationMessage("Location access is blocked. Allow it in your browser site settings, then select Try again.");
+        } else {
+          setLocationMessage("We could not determine your location. Please try again.");
+        }
+        setLocationNoticeVisible(true);
+      },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
   };
@@ -101,6 +129,7 @@ export default function StorefrontLayout() {
             </div>}
           </div>
           <div className="header-actions">
+            <button className="header-action location-trigger" type="button" onClick={() => setLocationNoticeVisible(true)} aria-label={location ? "Change location" : "Allow location access"}><Icon name="fa-solid fa-location-dot" /><span>{location ? "Change location" : "Allow location"}</span></button>
             <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
             <Link className="header-action vendor-signup-header" to="/store/driver-signup"><Icon name="fa-solid fa-truck" /><span>Become a Driver</span></Link>
             {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>My Account</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}
@@ -119,7 +148,7 @@ export default function StorefrontLayout() {
         </nav>
       </div>
     </header>
-    {locationNoticeVisible && <aside className="location-notice" aria-label="Find nearby shops"><div className="location-notice__text"><strong>Find nearby shops</strong><span role="status">{locationMessage || "Share your location to see shops near you."}</span></div>{!location && <button type="button" onClick={requestLocation} disabled={locationLoading}>{locationLoading ? "Finding location…" : "Use my location"}</button>}<Link to="/store/vendors">View shops</Link><button type="button" className="location-notice__close" aria-label="Dismiss location notice" onClick={() => setLocationNoticeVisible(false)}>×</button></aside>}
+    {locationNoticeVisible && <aside className="location-notice" aria-label="Find nearby shops"><div className="location-notice__text"><strong>Find nearby shops</strong><span role="status">{locationMessage || "Share your location to see shops near you."}</span>{locationPermission === "denied" && <small className="location-notice__help">Browser settings may be required after a previous denial.</small>}</div><button type="button" onClick={requestLocation} disabled={locationLoading}>{locationLoading ? "Finding location…" : locationPermission === "denied" ? "Try again" : location ? "Update location" : "Allow location"}</button><Link to="/store/vendors">View shops</Link><button type="button" className="location-notice__close" aria-label="Dismiss location notice" onClick={() => setLocationNoticeVisible(false)}>×</button></aside>}
     <Outlet context={{ location }} />
     <Footer />
   </>;
