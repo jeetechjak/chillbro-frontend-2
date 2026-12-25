@@ -13,7 +13,7 @@ interface StoreCategory { id: string; name: string; url_key: string; description
 interface StoreBrand { id: string; name: string; slug: string; logo_url?: string | null; }
 
 const benefits = [
-  ["fa-solid fa-shield-halved", "Licensed Australian Retailer", "100% Genuine Products"], ["fa-solid fa-truck", "30–45 Min Delivery", "In Sydney & surrounding areas"], ["fa-solid fa-circle-check", "Age Verified 18+", "ID check at delivery"], ["fa-solid fa-credit-card", "Secure Payment", "Multiple payment options"], ["fa-regular fa-star", "Thousands of Happy Customers", "4.8/5 average rating"],
+  ["fa-solid fa-shield-halved", "Licensed Australian Retailer", "100% Genuine Products"], ["fa-solid fa-truck", "Fast, Reliable Delivery", "In Sydney & surrounding areas"], ["fa-solid fa-circle-check", "Age Verified 18+", "ID check at delivery"], ["fa-solid fa-credit-card", "Secure Payment", "Multiple payment options"], ["fa-regular fa-star", "Thousands of Happy Customers", "4.8/5 average rating"],
 ] as const;
 const occasions = [["Weekend BBQ", "photo-1528605248644-14dd04022da1"], ["Date Night", "photo-1510812431401-41d2bd2722f3"], ["Cocktail Party", "photo-1514362545857-3bc16c4c7d1b"], ["Dinner Party", "photo-1511795409834-ef04bbd61622"], ["Corporate Gifts", "photo-1513201099705-a9746e1e201f"], ["Housewarming", "photo-1600210492486-724fe5c67fb0"]] as const;
 const vendorLocation = (vendor: Vendor) => [vendor.address_line_1, vendor.address_line_2, vendor.city, [vendor.state, vendor.postcode].filter(Boolean).join(' ')].filter(Boolean).join(", ") || vendor.country || "Sydney, NSW";

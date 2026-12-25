@@ -11,7 +11,7 @@ export default function Topbar() {
           </span>
           <span className="topbar-delivery">
             <Icon name="fa-solid fa-truck" className="me-2" />
-            30–45 min delivery
+            Fast, Reliable Delivery
           </span>
         </div>
         <span className="gold-text">GOOD DRINKS BRING PEOPLE TOGETHER</span>
