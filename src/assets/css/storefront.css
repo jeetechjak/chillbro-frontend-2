@@ -1463,6 +1463,22 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+
+.account-overview-section { margin-top: 22px; padding: 22px; border: 1px solid #eadfe1; border-radius: 14px; background: #fff; }
+.account-overview-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.account-overview-header h2 { margin: 0; color: #621226; font-size: 20px; }
+.account-overview-header p { margin: 5px 0 0; color: #6b7280; font-size: 13px; }
+.account-overview-header > svg { color: #9d1634; font-size: 20px; }
+.account-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.account-summary-card { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 15px; border: 1px solid #eee5e7; border-radius: 11px; background: #fffafa; }
+.account-summary-card__icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 50%; font-size: 16px; }
+.account-summary-card__icon--wine { color: #8f1732; background: #f9e8ed; }
+.account-summary-card__icon--green { color: #087f43; background: #e5f7ed; }
+.account-summary-card__icon--gold { color: #a46a00; background: #fff4d8; }
+.account-summary-card div { display: grid; gap: 3px; min-width: 0; }
+.account-summary-card strong { color: #17202a; font-size: 24px; line-height: 1; }
+.account-summary-card span:not(.account-summary-card__icon) { color: #303944; font-size: 13px; font-weight: 700; }
+.account-summary-card small { color: #7b8491; font-size: 11px; }
 .account-action-card {
   display: flex;
   gap: 13px;
@@ -1563,6 +1579,12 @@
 @media (max-width: 768px) {
   .store-page {
     padding: 20px 10px 30px;
+  }
+  .account-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .account-overview-section {
+    padding: 16px;
   }
   .vendor-grid,
   .store-products,
