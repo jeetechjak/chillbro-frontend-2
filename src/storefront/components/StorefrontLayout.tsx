@@ -24,7 +24,7 @@ const readStoredLocation = (): StoreLocation | null => {
 };
 
 export default function StorefrontLayout() {
-  const { itemCount, subtotal, authenticated, logout } = useCart();
+  const { itemCount, subtotal, authenticated, customerName, logout } = useCart();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [suggestions, setSuggestions] = useState<Product[]>([]);
@@ -130,7 +130,8 @@ export default function StorefrontLayout() {
           <div className="header-actions">
             <button className="header-action location-trigger" type="button" onClick={() => setLocationNoticeVisible(true)} aria-label={location ? "Change location" : "Allow location access"}><Icon name="fa-solid fa-location-dot" /><span>{location ? "Change location" : "Allow location"}</span></button>
             <Link className="header-action vendor-signup-header" to="/store/vendor-signup"><Icon name="fa-solid fa-store" /><span>Become a Vendor</span></Link>
-            {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>My Account</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}
+            <Link className="header-action vendor-signup-header" to="/store/driver-signup"><Icon name="fa-solid fa-truck" /><span>Become a Driver</span></Link>
+            {authenticated ? <div className="account-menu"><Link className="header-action header-account" to="/store/account" aria-haspopup="true"><Icon name="fa-regular fa-user" /><span>Hi, {customerName || 'Customer'}</span><Icon name="fa-solid fa-chevron-down" className="account-menu__caret" /></Link><div className="account-menu__panel"><Link to="/store/account" onClick={closeMenu}><Icon name="fa-regular fa-user" /> Account overview</Link><Link to="/store/profile" onClick={closeMenu}><Icon name="fa-solid fa-pen" /> Update profile</Link><Link to="/store/orders" onClick={closeMenu}><Icon name="fa-solid fa-box" /> My orders</Link><Link to="/store/addresses" onClick={closeMenu}><Icon name="fa-solid fa-location-dot" /> Addresses</Link><button type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /> Logout</button></div></div> : <Link className="header-action header-account" to="/store/login"><Icon name="fa-regular fa-user" /><span>Sign in</span></Link>}
             {authenticated && <button className="header-action header-logout" type="button" onClick={() => void handleLogout()}><Icon name="fa-solid fa-right-from-bracket" /><span>Logout</span></button>}
             <Link className="header-cart-icon" to="/store/cart" aria-label={`Cart, ${itemCount} items`}><i className="fa-solid fa-cart-shopping" aria-hidden="true" /><span className="cart-badge">{itemCount}</span></Link>
             <Link className="cart-button" to="/store/cart"><Icon name="fa-solid fa-cart-shopping" /><span>${subtotal.toFixed(2)}</span></Link>

@@ -1,4 +1,5 @@
 import Icon from "../common/Icon";
+import { Link } from "react-router-dom";
 
 export default function Topbar() {
   return (
@@ -21,9 +22,9 @@ export default function Topbar() {
             to anyone under the age of 18. Drink Responsibly.
           </span>
           <span>|</span>
-          <a href="#">Help &amp; Support</a>
+          <Link to="/store/help-support">Help &amp; Support</Link>
           <span>|</span>
-          <a href="#">Track Order</a>
+          <Link to="/store/orders">Track Order</Link>
         </div>
       </div>
     </div>

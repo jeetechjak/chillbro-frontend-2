@@ -10,6 +10,7 @@ const apiItems = (response: CartResponse) => response.data.map((item) => ({ prod
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [authenticated, setAuthenticated] = useState(false);
+  const [customerName, setCustomerName] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -18,23 +19,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [loginLoading, setLoginLoading] = useState(false);
   const syncAuthenticatedCart = useCallback(async () => {
     try {
-      await apiRequest('/api/auth/me');
+      const session = await apiRequest<{ data?: { user?: { fullName?: string } } }>('/api/auth/me');
       const response = await apiRequest<CartResponse>('/api/cart');
       setItems(apiItems(response));
       setAuthenticated(true);
+      setCustomerName(session.data?.user?.fullName?.trim() || 'Customer');
     } catch {
       setItems([]);
       setAuthenticated(false);
+      setCustomerName('');
     } finally { setAuthChecked(true); }
   }, []);
   useEffect(() => { void syncAuthenticatedCart(); }, [syncAuthenticatedCart]);
   const refresh = (response: CartResponse) => setItems(apiItems(response));
   const logout = useCallback(async () => {
     try { await apiRequest('/api/auth/logout', { method: 'POST' }); }
-    finally { setAuthenticated(false); setItems([]); }
+    finally { setAuthenticated(false); setCustomerName(''); setItems([]); }
   }, []);
   const value = useMemo(() => ({
-    items, itemCount: new Set(items.map((item) => String(item.product.id))).size, subtotal: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0), authenticated, authChecked,
+    items, itemCount: new Set(items.map((item) => String(item.product.id))).size, subtotal: items.reduce((sum, item) => sum + item.product.price * item.quantity, 0), authenticated, authChecked, customerName,
     add: async (product: Product, quantity = 1) => {
       if (!authenticated) {
         setLoginError('');
@@ -67,7 +70,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     update: (id: string | number, quantity: number) => { if (!authenticated) return; const safe = Math.floor(quantity); const request = safe > 0 ? apiRequest<CartResponse>('/api/cart/items', { method: 'PUT', body: JSON.stringify({ product_id: String(id), quantity: safe }) }) : apiRequest<CartResponse>(`/api/cart/items/${encodeURIComponent(String(id))}`, { method: 'DELETE' }); void request.then(refresh); },
     remove: (id: string | number) => { if (authenticated) void apiRequest<CartResponse>(`/api/cart/items/${encodeURIComponent(String(id))}`, { method: 'DELETE' }).then(refresh); },
     clear: () => setItems([]), syncAuthenticatedCart, logout,
-  }), [items, authenticated, authChecked, syncAuthenticatedCart, logout]);
+  }), [items, authenticated, authChecked, customerName, syncAuthenticatedCart, logout]);
   const submitLogin = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoginLoading(true);
