@@ -15,8 +15,10 @@ const locationStorageKey = "chillbro-store-location";
 const readStoredLocation = (): StoreLocation | null => {
   try {
     const stored = JSON.parse(localStorage.getItem(locationStorageKey) || "null") as Partial<StoreLocation> | null;
-    return stored && Number.isFinite(stored.latitude) && Number.isFinite(stored.longitude)
-      ? { latitude: Number(stored.latitude), longitude: Number(stored.longitude) }
+    const latitude = Number(stored?.latitude);
+    const longitude = Number(stored?.longitude);
+    return Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180
+      ? { latitude, longitude }
       : null;
   } catch {
     return null;

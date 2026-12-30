@@ -42,16 +42,31 @@ const logDistanceCoordinates = (source: string, from: StoreLocation, to: StoreLo
   });
 };
 
+const vendorCoordinates = (vendor: Vendor): StoreLocation | null => {
+  const latitude = Number(vendor.latitude);
+  const longitude = Number(vendor.longitude);
+  if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
+    return { latitude, longitude };
+  }
+
+  const parts = String(vendor.coordinates ?? '').split(/[\s,]+/).filter(Boolean);
+  if (parts.length !== 2) return null;
+  const combinedLatitude = Number(parts[0]);
+  const combinedLongitude = Number(parts[1]);
+  return Number.isFinite(combinedLatitude) && Math.abs(combinedLatitude) <= 90
+    && Number.isFinite(combinedLongitude) && Math.abs(combinedLongitude) <= 180
+    ? { latitude: combinedLatitude, longitude: combinedLongitude }
+    : null;
+};
+
 export async function locateVendors(vendors: Vendor[], location: StoreLocation, token: string, signal: AbortSignal): Promise<Record<string, number>> {
   const groups = new Map<string, Vendor[]>();
   const distances: Record<string, number> = {};
   const geocodeCache = readGeocodeCache();
   let cacheChanged = false;
   for (const vendor of vendors) {
-    const latitude = vendor.latitude == null || vendor.latitude === '' ? NaN : Number(vendor.latitude);
-    const longitude = vendor.longitude == null || vendor.longitude === '' ? NaN : Number(vendor.longitude);
-    if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
-      const vendorLocation = { latitude, longitude };
+    const vendorLocation = vendorCoordinates(vendor);
+    if (vendorLocation) {
       logDistanceCoordinates('vendor coordinates', location, vendorLocation);
       distances[String(vendor.id)] = distanceKm(location, vendorLocation);
       continue;

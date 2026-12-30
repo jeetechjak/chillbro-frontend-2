@@ -23,6 +23,10 @@ export default function VendorsPage() {
   const [distances, setDistances] = useState<Record<string, number>>({});
   const [distanceStatus, setDistanceStatus] = useState("");
   const sortedVendors = useMemo(() => [...vendors].sort((left, right) => sort === "distance" ? ((distances[String(left.id)] ?? Infinity) - (distances[String(right.id)] ?? Infinity) || left.name.localeCompare(right.name)) : sort === "az" ? left.name.localeCompare(right.name) : sort === "za" ? right.name.localeCompare(left.name) : new Date(right.created_at ?? 0).getTime() - new Date(left.created_at ?? 0).getTime()), [vendors, sort, distances]);
+  const nearestVendorDistance = useMemo(() => {
+    const values = Object.values(distances).filter(Number.isFinite);
+    return values.length ? Math.min(...values) : null;
+  }, [distances]);
 
   useEffect(() => { if (location) setSort('distance'); }, [location]);
 
@@ -68,7 +72,7 @@ export default function VendorsPage() {
   const vendorBannerSubtitle = categoryName ? `Approved vendors with ${categoryName.toLowerCase()} products` : selectedBrandName ? `Approved vendors stocking ${selectedBrandName}` : searchTerm ? "Approved vendors matching your search" : "Explore trusted local liquor stores";
 
   return <main className="vendor-directory">
-    <DirectoryBanner title={vendorBannerTitle} subtitle={vendorBannerSubtitle} icon="fa-solid fa-store" />
+    <DirectoryBanner title={vendorBannerTitle} subtitle={vendorBannerSubtitle} icon="fa-solid fa-store" distanceInfo={location ? nearestVendorDistance === null ? "Calculating distances from your location" : `Nearest vendor: ${nearestVendorDistance.toFixed(1)} km away` : "Enable location to view vendor distances"} />
     <nav className="category-directory__crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><Icon name="fa-solid fa-chevron-right" /><Link to="/store/categories">Categories</Link>{categoryName && <><Icon name="fa-solid fa-chevron-right" /><span>{categoryName}</span></>}<Icon name="fa-solid fa-chevron-right" /><span>Vendors</span></nav>
     <header className="category-directory__heading"><h1>{categoryName ? `${categoryName} Vendors` : selectedBrand ? "Brand Vendors" : "All Vendors"}</h1><p>{categoryName ? `Explore approved stores with ${categoryName.toLowerCase()} products.` : selectedBrand ? "Explore approved stores with products from this brand." : "Discover approved local stores and find your next favourite bottle."}</p></header>
     <DirectoryControls sort={sort} view={view} onSortChange={setSort} onViewChange={setView} distanceAvailable={!!location} />

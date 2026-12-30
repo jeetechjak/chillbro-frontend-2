@@ -176,6 +176,26 @@
   color: #fff;
   font-size: 12px;
 }
+.directory-banner__copy {
+  min-width: 0;
+}
+.directory-banner__distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 20%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.directory-banner__distance i {
+  color: #f4d36a;
+}
 .directory-banner__arrow {
   display: grid;
   width: 28px;
@@ -189,6 +209,17 @@
 }
 .directory-banner:hover {
   color: #fff;
+}
+@media (max-width: 640px) {
+  .directory-banner__content {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .directory-banner__distance {
+    flex-basis: 100%;
+    width: fit-content;
+    margin: 6px 0 0 57px;
+  }
 }
 .category-directory__grid {
   display: grid;
