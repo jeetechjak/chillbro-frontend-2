@@ -7,7 +7,7 @@ import { mapProduct } from "../../utils/product";
 import DirectoryBanner from "../components/DirectoryBanner";
 import LoadingState from "../components/LoadingState";
 import type { StoreLocation } from "../components/StorefrontLayout";
-import { distanceKm } from "../utils/vendorDistance";
+import { distanceKm, parseCoordinateText } from "../utils/vendorDistance";
 import { vendorProductsPath } from "../utils/routes";
 
 interface ProductResponse { rows?: Record<string, unknown>[]; data?: Record<string, unknown>[]; products?: Record<string, unknown>[]; pagination?: { page: number; limit: number; total: number; total_pages: number }; }
@@ -50,7 +50,7 @@ export default function ProductSearchPage() {
           {product.category && <span><b>Category:</b> {product.category}</span>}
           {product.sku && <span><b>SKU:</b> {product.sku}</span>}
         </div>
-        <div className="product-search-page__vendor"><div><strong>{product.vendorName || "Approved vendor"}</strong><span>{product.vendorAddress || "Australia"}</span>{location && Number.isFinite(product.vendorLatitude) && Number.isFinite(product.vendorLongitude) ? <span>{distanceKm(location, { latitude: Number(product.vendorLatitude), longitude: Number(product.vendorLongitude) }).toFixed(1)} km away</span> : <span>Enable location to see distance</span>}</div>{product.vendorName && <Link to={`${vendorProductsPath({ name: product.vendorName })}?q=${encodeURIComponent(query)}`}>View vendor products</Link>}</div>
+        <div className="product-search-page__vendor"><div><strong>{product.vendorName || "Approved vendor"}</strong><span>{product.vendorAddress || "Australia"}</span>{location && parseCoordinateText(product.vendorCoordinates) ? <span>{distanceKm(location, parseCoordinateText(product.vendorCoordinates)!).toFixed(1)} km away</span> : <span>Enable location to see distance</span>}</div>{product.vendorName && <Link to={`${vendorProductsPath({ name: product.vendorName })}?q=${encodeURIComponent(query)}`}>View vendor products</Link>}</div>
       </div>)}</div>
       <SearchPagination page={pagination.page} totalPages={pagination.total_pages} onPageChange={changePage} />
     </section> : <div className="store-state">No products matched your search. Try a product name, SKU, brand, category or shop.</div>}

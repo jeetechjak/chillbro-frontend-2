@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import Icon from "../../components/common/Icon";
 import ProductCard from "../../components/common/ProductCard";
 import { apiRequest } from "../../config/api";
@@ -7,6 +7,8 @@ import type { Product, Vendor } from "../../types";
 import { mapProduct } from "../../utils/product";
 import DirectoryBanner from "../components/DirectoryBanner";
 import LoadingState from "../components/LoadingState";
+import type { StoreLocation } from "../components/StorefrontLayout";
+import { locateVendors } from "../utils/vendorDistance";
 
 interface StoreCategory { id: string; name: string; url_key: string; }
 interface StoreBrand { id: string; name: string; slug: string; }
@@ -20,6 +22,8 @@ export default function VendorProductsPage() {
   const vendorIdentifier = vendorSlug || vendorId || "";
   const [params, setParams] = useSearchParams();
   const [vendor, setVendor] = useState<Vendor | null>(null);
+  const { location } = useOutletContext<{ location: StoreLocation | null }>();
+  const [vendorDistance, setVendorDistance] = useState<number | null | undefined>(undefined);
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [brands, setBrands] = useState<StoreBrand[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -119,8 +123,37 @@ export default function VendorProductsPage() {
         : vendor?.description || "Browse products from this vendor.";
   const bannerSubtitle = [bannerContext, vendorAddress].filter(Boolean).join(" · ");
 
+  const distanceInfo = useMemo(() => {
+    if (!location) return "Enable location to view distance";
+    if (vendorDistance === undefined) return "Calculating distance from your location";
+    if (vendorDistance === null) return "Distance unavailable for this vendor";
+    return `${vendorDistance.toFixed(1)} km from your location`;
+  }, [location, vendorDistance]);
+
+  useEffect(() => {
+    if (!location || !vendor) {
+      setVendorDistance(undefined);
+      return;
+    }
+    const controller = new AbortController();
+    setVendorDistance(undefined);
+    const timer = window.setTimeout(() => {
+      void locateVendors([vendor], location, import.meta.env.VITE_MAPBOX_TOKEN?.trim() || "", controller.signal)
+        .then((result) => {
+          if (!controller.signal.aborted) setVendorDistance(result[String(vendor.id)] ?? null);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setVendorDistance(null);
+        });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [location, vendor]);
+
   return <main className="vendor-catalog store-page">
-    <DirectoryBanner title={vendor?.name || "Vendor store"} subtitle={bannerSubtitle} icon="fa-solid fa-store" />
+    <DirectoryBanner title={vendor?.name || "Vendor store"} subtitle={bannerSubtitle} icon="fa-solid fa-store" distanceInfo={distanceInfo} />
     <Link className="back-link" to={categoriesSelected.length === 1 ? `/categories/${encodeURIComponent(categoriesSelected[0])}/vendors` : "/store/vendors"}><Icon name="fa-solid fa-arrow-left" /> {categoriesSelected.length === 1 ? "Category vendors" : "All vendors"}</Link>
     <header className="store-heading"><div><span className="eyebrow">Vendor store</span><h1>{vendor?.name || "Vendor products"}</h1><p>{vendor?.description || "Browse products from this vendor."}</p></div></header>
     <div className="vendor-catalog__layout">

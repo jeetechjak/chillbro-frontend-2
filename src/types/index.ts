@@ -23,6 +23,7 @@ export interface Product {
   vendorId?: string | number;
   vendorName?: string;
   vendorAddress?: string;
+  vendorCoordinates?: string | null;
   vendorLatitude?: number | null;
   vendorLongitude?: number | null;
   brand?: string;
@@ -47,7 +48,7 @@ export interface Product {
   relatedProducts?: Product[];
 }
 
-export interface Vendor { id: string | number; publicId?: string; slug?: string; name: string; description?: string | null; address_line_1?: string | null; address_line_2?: string | null; city?: string | null; state?: string | null; postcode?: string | null; country?: string | null; latitude?: string | number | null; longitude?: string | number | null; productCount?: number; created_at?: string; }
+export interface Vendor { id: string | number; publicId?: string; slug?: string; name: string; description?: string | null; address_line_1?: string | null; address_line_2?: string | null; city?: string | null; state?: string | null; postcode?: string | null; country?: string | null; coordinates?: string | null; latitude?: string | number | null; longitude?: string | number | null; productCount?: number; created_at?: string; }
 
 export interface CartItem { product: Product; quantity: number; }
 

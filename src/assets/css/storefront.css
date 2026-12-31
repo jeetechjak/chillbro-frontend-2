@@ -176,6 +176,26 @@
   color: #fff;
   font-size: 12px;
 }
+.directory-banner__copy {
+  min-width: 0;
+}
+.directory-banner__distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 20%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.directory-banner__distance i {
+  color: #f4d36a;
+}
 .directory-banner__arrow {
   display: grid;
   width: 28px;
@@ -189,6 +209,17 @@
 }
 .directory-banner:hover {
   color: #fff;
+}
+@media (max-width: 640px) {
+  .directory-banner__content {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .directory-banner__distance {
+    flex-basis: 100%;
+    width: fit-content;
+    margin: 6px 0 0 57px;
+  }
 }
 .category-directory__grid {
   display: grid;
@@ -1065,6 +1096,14 @@
 .summary-total {
   font-size: 16px !important;
 }
+.delivery-charge-note {
+  display: block;
+  margin: -2px 0 8px;
+  color: #786e68;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.45;
+}
 .checkout-form,
 .profile-card {
   background: #fffdfa;
@@ -1728,6 +1767,7 @@
 }
 .checkout-page {
   max-width: 1450px;
+  margin-top: 30px;
   background:
     radial-gradient(circle at 78% 4%, #f7e5dd, transparent 22%), #fdfaf6;
 }
@@ -1754,6 +1794,31 @@
 .checkout-form {
   border: 1px solid #eadfda;
   box-shadow: 0 8px 22px #30180d10;
+  padding: 26px 28px 28px;
+}
+.checkout-form .form-grid {
+  column-gap: 18px;
+  row-gap: 17px;
+  margin-top: 4px;
+}
+.checkout-form .form-grid label {
+  gap: 7px;
+  margin-bottom: 0;
+  color: #3f302a;
+  font-size: 12px;
+}
+.checkout-form .form-grid input,
+.checkout-form .checkout-address-choice select,
+.checkout-form .checkout-instructions textarea {
+  min-height: 44px;
+  padding: 11px 13px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.checkout-form .form-grid input[readonly] {
+  background: #f7f3ef;
+  color: #6d625b;
+  cursor: not-allowed;
 }
 .checkout-panel-title {
   margin: -4px 0 16px;
@@ -1872,11 +1937,76 @@
   padding: 12px 17px;
   font-weight: 800;
 }
+.checkout-action {
+  width: 100%;
+  min-height: 50px;
+  justify-content: center;
+  position: relative;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.checkout-action:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px #5411201c;
+}
+.checkout-action:focus-visible {
+  outline: 3px solid #e8b84a66;
+  outline-offset: 2px;
+}
+.checkout-action:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+  box-shadow: none;
+}
+.checkout-action--quote {
+  margin-top: 22px;
+  min-height: 46px;
+  justify-content: flex-start;
+  padding: 10px 14px;
+  border: 1px solid #d8c2b7;
+  background: #fff;
+  color: #691523;
+  box-shadow: 0 2px 8px #30180d0a;
+}
+.checkout-action--quote:not(:disabled):hover {
+  border-color: #9a1830;
+  background: #fff8f6;
+}
+.checkout-action__hint {
+  display: block;
+  margin-left: auto;
+  color: #8a7870;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: right;
+}
+.checkout-action--primary {
+  margin-top: 14px;
+  margin-left: auto;
+  max-width: 300px;
+  min-height: 54px;
+  border: 1px solid #790019;
+  background: linear-gradient(135deg, #8e0021, #650016);
+  box-shadow: 0 6px 14px #79001926;
+  letter-spacing: .01em;
+}
+.checkout-action--primary:not(:disabled):hover {
+  background: linear-gradient(135deg, #a10027, #790019);
+  box-shadow: 0 10px 22px #79001938;
+}
 .checkout-payment-form {
   min-height: 385px;
 }
 .checkout-payment-form .btn {
   margin-top: 18px;
+}
+.checkout-form .checkout-age-confirmation {
+  margin-top: 20px;
+  color: #4f4039;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.checkout-form > .form-error {
+  margin: 14px 0 0;
 }
 @media (max-width: 768px) {
   .checkout-layout {
@@ -1889,6 +2019,15 @@
     font-size: 27px;
   }
   .checkout-panel-title small {
+    display: none;
+  }
+  .checkout-form {
+    padding: 22px 18px 24px;
+  }
+  .checkout-action--primary {
+    max-width: none;
+  }
+  .checkout-action__hint {
     display: none;
   }
 }

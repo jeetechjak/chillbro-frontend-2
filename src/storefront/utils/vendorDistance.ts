@@ -4,6 +4,13 @@ import type { StoreLocation } from '../components/StorefrontLayout';
 const geocodeCacheKey = 'chillbro-vendor-geocodes-v1';
 type GeocodeCache = Record<string, StoreLocation>;
 
+export const parseCoordinateText = (value: unknown): StoreLocation | null => {
+  if (typeof value !== 'string') return null;
+  const parts = value.split(/\s*,\s*/).map((part) => Number(part.trim()));
+  if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1]) || Math.abs(parts[0]) > 90 || Math.abs(parts[1]) > 180) return null;
+  return { latitude: parts[0], longitude: parts[1] };
+};
+
 const readGeocodeCache = (): GeocodeCache => {
   try {
     const value = JSON.parse(localStorage.getItem(geocodeCacheKey) || '{}') as GeocodeCache;
@@ -48,6 +55,12 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
   const geocodeCache = readGeocodeCache();
   let cacheChanged = false;
   for (const vendor of vendors) {
+    const configuredCoordinates = parseCoordinateText(vendor.coordinates);
+    if (configuredCoordinates) {
+      logDistanceCoordinates('admin vendor coordinates', location, configuredCoordinates);
+      distances[String(vendor.id)] = distanceKm(location, configuredCoordinates);
+      continue;
+    }
     const latitude = vendor.latitude == null || vendor.latitude === '' ? NaN : Number(vendor.latitude);
     const longitude = vendor.longitude == null || vendor.longitude === '' ? NaN : Number(vendor.longitude);
     if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
@@ -74,7 +87,7 @@ export async function locateVendors(vendors: Vendor[], location: StoreLocation, 
       const entry = queue.shift();
       if (!entry) break;
       const [address, matches] = entry;
-      const params = new URLSearchParams({ q: address, country: 'au', types: 'address', limit: '1', autocomplete: 'false', access_token: token });
+      const params = new URLSearchParams({ q: address, country: import.meta.env.VITE_MAPBOX_COUNTRY_CODES?.trim() || 'au,in', types: 'address', limit: '1', autocomplete: 'false', access_token: token });
       try {
         const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`, { signal });
         if (!response.ok) { failed = true; continue; }
